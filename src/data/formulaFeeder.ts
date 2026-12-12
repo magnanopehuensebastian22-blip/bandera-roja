@@ -1,0 +1,106 @@
+import type { HistorialCampeon, PilotoCampeonato } from "./categorias";
+
+export const campeonesFormula2: HistorialCampeon[] = [
+  { anio: 2026, campeon: "Alex Dunne", auto: "Campos Racing" },
+  { anio: 2025, campeon: "Leonardo Fornaroli", auto: "Invicta Racing" },
+  { anio: 2024, campeon: "Gabriel Bortoleto", auto: "Invicta Racing" },
+  { anio: 2023, campeon: "Théo Pourchaire", auto: "ART Grand Prix" },
+  { anio: 2022, campeon: "Felipe Drugovich", auto: "MP Motorsport" },
+  { anio: 2021, campeon: "Oscar Piastri", auto: "Prema Racing" },
+  { anio: 2020, campeon: "Mick Schumacher", auto: "Prema Racing" },
+  { anio: 2019, campeon: "Nyck de Vries", auto: "ART Grand Prix" },
+  { anio: 2018, campeon: "George Russell", auto: "ART Grand Prix" },
+  { anio: 2017, campeon: "Charles Leclerc", auto: "Prema Racing" },
+];
+
+export const campeonesFormula3: HistorialCampeon[] = [
+  { anio: 2026, campeon: "Ugo Ugochukwu", auto: "Campos Racing" },
+  { anio: 2025, campeon: "Rafael Câmara", auto: "Trident" },
+  { anio: 2024, campeon: "Leonardo Fornaroli", auto: "Trident" },
+  { anio: 2023, campeon: "Gabriel Bortoleto", auto: "Trident" },
+  { anio: 2022, campeon: "Victor Martins", auto: "ART Grand Prix" },
+  { anio: 2021, campeon: "Dennis Hauger", auto: "Prema Racing" },
+  { anio: 2020, campeon: "Oscar Piastri", auto: "Prema Racing" },
+  { anio: 2019, campeon: "Robert Shwartzman", auto: "Prema Racing" },
+];
+
+const crearPlantel = (
+  nombres: string[],
+  destacado: string,
+): PilotoCampeonato[] =>
+  nombres.map((piloto, index) => ({
+    pos: index + 1,
+    piloto: piloto === destacado ? `${piloto} 🇦🇷` : piloto,
+    equipo: "—",
+    puntos: 0,
+    destacado: piloto === destacado,
+  }));
+
+export const plantelFormula2 = crearPlantel(
+  [
+    "Rafael Câmara",
+    "Nikola Tsolov",
+    "Alexander Dunne",
+    "Gabriele Minì",
+    "Dino Beganovic",
+    "Noel León",
+    "Martinius Stenshorne",
+    "Joshua Dürksen",
+    "Kush Maini",
+    "Laurens van Hoepen",
+    "Tasanapol Inthraphuvasak",
+    "Ritomo Miyata",
+    "Rafael Villagómez",
+    "John Bennett",
+    "Oliver Goethe",
+    "Roman Bilinski",
+    "Sebastian Montoya",
+    "Emerson Fittipaldi",
+    "Colton Herta",
+    "Mari Boya",
+    "Nicolás Varrone",
+    "Cian Shields",
+    "Hiyu Yamakoshi",
+  ],
+  "Nicolás Varrone",
+);
+
+export const plantelFormula3 = crearPlantel(
+  [
+    "Ugo Ugochukwu",
+    "Freddie Slater",
+    "Tuukka Taponen",
+    "Taito Kato",
+    "Théophile Naël",
+    "Pedro Clerot",
+    "Ernesto Rivera",
+    "Brando Badoer",
+    "Hiyu Yamakoshi",
+    "Noah Stromsted",
+    "Bruno Del Pino",
+    "Maciej Gładysz",
+    "Mattia Colnaghi",
+    "Jin Nakamura",
+    "Alessandro Giusti",
+    "Enzo Deligny",
+    "James Wharton",
+    "Yevan David",
+    "Nicola Lacorte",
+    "Kanato Le",
+    "Louis Sharp",
+    "Gerrard Xie",
+    "Alex Powell",
+    "Matteo De Palo",
+    "Brad Benavides",
+    "Christian Ho",
+    "Fionn McLaughlin",
+    "Fernando Barrichello",
+    "José Garfias",
+    "Nandhavud Bhirombhakdi",
+    "Ricardo Escotto",
+    "Patrick Heuzenroeder",
+    "Woohyun Shin",
+    "Salim Hanna",
+  ],
+  "Mattia Colnaghi",
+);
