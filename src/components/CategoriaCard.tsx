@@ -21,91 +21,196 @@ import {
 } from "@/data/historialTC2000";
 import HistorialCategoria from "./HistorialCategoria";
 
+type LogoCanalTV =
+  | "canal9"
+  | "motorplay"
+  | "tv-publica"
+  | "deportv"
+  | "espn"
+  | "disney"
+  | "fox-sports"
+  | "generic";
+
 type CanalTV = {
   nombre: string;
-  marca: string;
-  color: string;
+  logo: LogoCanalTV;
 };
 
 const marcasTV: {
   buscar: string;
   nombre: string;
-  marca: string;
-  color: string;
+  logo: LogoCanalTV;
 }[] = [
   {
     buscar: "tv publica",
     nombre: "TV Pública",
-    marca: "TVP",
-    color: "bg-sky-950 text-sky-200",
+    logo: "tv-publica",
   },
   {
     buscar: "deportv",
     nombre: "DeporTV",
-    marca: "DTV",
-    color: "bg-cyan-950 text-cyan-200",
+    logo: "deportv",
   },
   {
     buscar: "motorplay",
     nombre: "Motorplay",
-    marca: "M",
-    color: "bg-red-950 text-red-200",
+    logo: "motorplay",
   },
   {
     buscar: "disney+",
     nombre: "Disney+",
-    marca: "D+",
-    color: "bg-indigo-950 text-indigo-200",
+    logo: "disney",
   },
   {
     buscar: "fox sports",
     nombre: "Fox Sports",
-    marca: "FOX",
-    color: "bg-blue-950 text-blue-200",
-  },
-  {
-    buscar: "f1 tv",
-    nombre: "F1 TV",
-    marca: "F1",
-    color: "bg-red-950 text-red-200",
+    logo: "fox-sports",
   },
   {
     buscar: "espn",
     nombre: "ESPN",
-    marca: "E",
-    color: "bg-rose-950 text-rose-200",
-  },
-  {
-    buscar: "fia wec tv",
-    nombre: "WEC TV",
-    marca: "WEC",
-    color: "bg-violet-950 text-violet-200",
-  },
-  {
-    buscar: "wec tv",
-    nombre: "WEC TV",
-    marca: "WEC",
-    color: "bg-violet-950 text-violet-200",
-  },
-  {
-    buscar: "tyc sports 2",
-    nombre: "TyC Sports 2",
-    marca: "TyC2",
-    color: "bg-orange-950 text-orange-200",
-  },
-  {
-    buscar: "tyc sports",
-    nombre: "TyC Sports",
-    marca: "TyC",
-    color: "bg-orange-950 text-orange-200",
+    logo: "espn",
   },
   {
     buscar: "canal 9",
-    nombre: "Canal 9",
-    marca: "9",
-    color: "bg-fuchsia-950 text-fuchsia-200",
+    nombre: "El Nueve",
+    logo: "canal9",
   },
 ];
+
+const LogoCanalTV = ({ tipo }: { tipo: LogoCanalTV }) => {
+  const svgProps = {
+    className: "h-6 w-6 shrink-0",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    "aria-hidden": true as const,
+  };
+
+  switch (tipo) {
+    case "canal9":
+      return (
+        <svg {...svgProps}>
+          <circle cx="12" cy="12" r="10" fill="#10223d" />
+          <text
+            x="12"
+            y="18"
+            textAnchor="middle"
+            fontSize="17"
+            fontWeight="800"
+            fill="#73d4f5"
+          >
+            9
+          </text>
+          <circle cx="8" cy="20" r="0.8" fill="#73d4f5" />
+          <circle cx="12" cy="20" r="0.8" fill="white" />
+          <circle cx="16" cy="20" r="0.8" fill="#f08bc4" />
+        </svg>
+      );
+    case "motorplay":
+      return (
+        <svg {...svgProps}>
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#d92735" />
+          <path d="M10 7.5 17 12l-7 4.5z" fill="white" />
+          <path
+            d="M4.5 8H8M4 12h3M4.5 16H8"
+            stroke="white"
+            strokeLinecap="round"
+            strokeWidth="1.2"
+          />
+        </svg>
+      );
+    case "tv-publica":
+      return (
+        <svg {...svgProps}>
+          <rect x="2.5" y="4" width="19" height="14" rx="2.5" fill="#f1f5f9" />
+          <path d="M5 7h14v8H5z" fill="#75c8ea" />
+          <path d="M5 10h14" stroke="white" strokeWidth="2" />
+          <path
+            d="m9 20 3-2 3 2"
+            stroke="#f1f5f9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "deportv":
+      return (
+        <svg {...svgProps}>
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#057c9b" />
+          <circle cx="12" cy="12" r="6.5" stroke="white" strokeWidth="1.3" />
+          <path
+            d="m9 6.2 1.1 3.2-2.7 2m7.6-5.2-1.1 3.2 2.7 2m-8.3 2.5 3.7.1 2 3.1m3.3-3.2-3.7.1-2 3.1"
+            stroke="white"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.2"
+          />
+        </svg>
+      );
+    case "espn":
+      return (
+        <svg {...svgProps}>
+          <path
+            d="M4 7h17M3 11h15M4 15h13M6 19h9"
+            stroke="#ed1c2e"
+            strokeLinecap="square"
+            strokeWidth="2.3"
+          />
+          <path d="m17 6-4 13" stroke="#ed1c2e" strokeWidth="1.4" />
+        </svg>
+      );
+    case "disney":
+      return (
+        <svg {...svgProps}>
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#14265c" />
+          <path
+            d="m12 5 .9 2.2 2.3.2-1.8 1.5.6 2.2-2-1.2-2 1.2.6-2.2-1.8-1.5 2.3-.2zM7 15l.5 1.2 1.3.1-1 .9.3 1.2L7 17.8l-1.1.6.3-1.2-1-.9 1.3-.1z"
+            fill="#8bb4ff"
+          />
+          <path
+            d="M17 15v4m-2-2h4"
+            stroke="white"
+            strokeLinecap="round"
+            strokeWidth="1.5"
+          />
+        </svg>
+      );
+    case "fox-sports":
+      return (
+        <svg {...svgProps}>
+          <circle cx="12" cy="12" r="10" fill="#0756a5" />
+          <circle cx="12" cy="12" r="6.5" stroke="white" strokeWidth="1.2" />
+          <path
+            d="M6.5 9.5h11M6.5 14.5h11M12 5.5v13"
+            stroke="white"
+            strokeWidth="1"
+          />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...svgProps}>
+          <rect
+            x="2.5"
+            y="4.5"
+            width="19"
+            height="13"
+            rx="2.5"
+            stroke="#94a3b8"
+            strokeWidth="1.7"
+          />
+          <path
+            d="m10 8 5 3-5 3zM8 21h8m-4-3v3"
+            stroke="#94a3b8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.5"
+          />
+        </svg>
+      );
+  }
+};
 
 const normalizarDetalle = (texto: string) =>
   texto
@@ -147,12 +252,15 @@ const obtenerDetalleSesion = (
 
 const obtenerCanalesTV = (tv: string): CanalTV[] => {
   const tvNormalizada = normalizarDetalle(tv);
-  if (!tvNormalizada || tvNormalizada === "-" || tvNormalizada.includes("confirmar")) {
+  if (
+    !tvNormalizada ||
+    tvNormalizada === "-" ||
+    tvNormalizada.includes("confirmar")
+  ) {
     return [
       {
         nombre: "A confirmar",
-        marca: "TV",
-        color: "bg-slate-800 text-slate-400",
+        logo: "generic",
       },
     ];
   }
@@ -161,7 +269,7 @@ const obtenerCanalesTV = (tv: string): CanalTV[] => {
     .split(/\s*(?:\/|,|;|\||\by\b)\s*/i)
     .map((parte) => parte.trim())
     .filter(Boolean);
-  const canales = partes.map((parte) => {
+  const canales: CanalTV[] = partes.map((parte) => {
     const normalizado = normalizarDetalle(parte);
     const marca = marcasTV.find((opcion) =>
       normalizado.includes(opcion.buscar),
@@ -169,13 +277,11 @@ const obtenerCanalesTV = (tv: string): CanalTV[] => {
     return marca
       ? {
           nombre: marca.nombre,
-          marca: marca.marca,
-          color: marca.color,
+          logo: marca.logo,
         }
       : {
           nombre: parte,
-          marca: parte.replace(/\s+/g, "").slice(0, 3).toUpperCase(),
-          color: "bg-slate-800 text-slate-200",
+          logo: "generic",
         };
   });
   const unicos = canales.filter(
@@ -385,7 +491,7 @@ export default function CategoriaCard({
         !categoria.temporadaFinalizada && (
           <div className="p-2 sm:p-3">
             {(categoria.sesiones || []).length > 0 ? (
-              <div className="divide-y divide-slate-800/80 border-y border-slate-800/80">
+              <div className="divide-y divide-slate-700/70 border-y border-slate-800/80">
                 {(categoria.sesiones || []).map((sesion, index) => {
                   const estadoNormalizado = sesion.estado
                     ?.trim()
@@ -412,7 +518,7 @@ export default function CategoriaCard({
                   return (
                     <article
                       key={`${sesion.dia}-${sesion.hora}-${sesion.nombre}-${index}`}
-                      className={`grid grid-cols-[85px_minmax(0,1fr)_96px] items-center gap-2 px-1.5 py-2.5 transition hover:bg-slate-800/40 sm:grid-cols-[85px_minmax(0,1fr)_136px] sm:gap-3 sm:px-2.5 ${
+                      className={`grid grid-cols-[minmax(66px,73px)_minmax(0,1fr)_minmax(76px,82px)] items-center gap-3 px-3 py-3 transition hover:bg-slate-800/40 sm:grid-cols-[85px_minmax(0,1fr)_136px] sm:gap-4 sm:px-3 ${
                         estaEnVivo ? "bg-red-950/25" : ""
                       }`}
                     >
@@ -473,11 +579,7 @@ export default function CategoriaCard({
                             title={canal.nombre}
                             className="inline-flex max-w-full items-center gap-1 text-[9px] font-semibold text-slate-200 sm:text-[10px]"
                           >
-                            <span
-                              className={`flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-0.5 text-[8px] font-black leading-none ${canal.color}`}
-                            >
-                              {canal.marca}
-                            </span>
+                              <LogoCanalTV tipo={canal.logo} />
                             <span className="truncate">{canal.nombre}</span>
                           </span>
                         ))}
