@@ -94,6 +94,10 @@ type SesionTCPK = {
   nombre: string;
   estado: string;
   detalle: string;
+  ganador?: string;
+  lider?: string;
+  poleman?: string;
+  resultado?: string;
   tv: string;
 };
 
@@ -520,6 +524,23 @@ const parsearGanadores = (html: string, categoria: CategoriaACTC) => {
 
   return resultados;
 };
+
+const agregarGanadoresACTC = (
+  sesiones: SesionTCPK[],
+  resultados: Partial<Record<ClaveSesionACTC, string>>,
+): SesionTCPK[] =>
+  sesiones.map((sesion) => {
+    const clave = encontrarSesion(sesion.nombre);
+    const ganador =
+      sesion.ganador ||
+      sesion.lider ||
+      sesion.poleman ||
+      (clave ? resultados[clave] : undefined);
+    const nombreGanador = ganador?.replace(/^1\s*[°º]\s*/, "").trim();
+    return nombreGanador
+      ? { ...sesion, ganador: nombreGanador }
+      : sesion;
+  });
 
 const extraerFecha = (texto: string) => {
   const coincidencia = texto.match(
@@ -1009,16 +1030,22 @@ const obtenerDatosEnVivo = async (
   console.log("ACTC Scraped:", copaDeOro);
   console.log("Filas leídas:", copaDeOro.length);
 
+  const resultados = parsearGanadores(resultadosHtml, categoria);
+  const sesiones = agregarGanadoresACTC(
+    parsearCronogramaACTC(calendarioHtml, categoria),
+    resultados,
+  );
+
   return {
     categoria,
     copaDeOro,
     campeonatoGeneral,
-    resultados: parsearGanadores(resultadosHtml, categoria),
+    resultados,
     fechaActual: extraerFecha(textoResultados),
     proximaFecha: extraerProximaFecha(textoCalendario),
     temporadas,
     temporadaFinalizada,
-    sesiones: parsearCronogramaACTC(calendarioHtml, categoria),
+    sesiones,
   };
 };
 

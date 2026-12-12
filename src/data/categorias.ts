@@ -5,6 +5,9 @@ export interface Sesion {
   nombre: string;
   estado: string;
   detalle: string;
+  ganador?: string;
+  lider?: string;
+  poleman?: string;
   resultado?: string;
   tv: string;
 }

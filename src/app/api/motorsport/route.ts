@@ -453,7 +453,7 @@ export async function GET(request: Request) {
     ) as Partial<Record<SessionKey, string>>;
     const sesiones = Object.entries(ganadores).map(([key, ganador]) => ({
       nombre: SESSION_NAMES[key as SessionKey],
-      ganador,
+      ganador: ganador.replace(/^1\s*[°º]\s*/, "").trim(),
     }));
     const campeonatoPilotos =
       slug === "motogp"

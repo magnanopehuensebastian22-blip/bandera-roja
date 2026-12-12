@@ -513,6 +513,23 @@ export default function CategoriaCard({
                   const mostrarResultado =
                     resultado &&
                     normalizarDetalle(resultado) !== normalizarDetalle(detalle);
+                  const ganador = [
+                    sesion.ganador,
+                    sesion.lider,
+                    sesion.poleman,
+                  ].find(
+                    (valor) => valor?.trim() && valor.trim() !== "-",
+                  )?.trim();
+                  const ganadorVisible = ganador?.replace(
+                    /^\s*1\s*[°º]\s*/,
+                    "",
+                  );
+                  const resultadoEsGanador =
+                    ganadorVisible &&
+                    normalizarDetalle(resultado || "").replace(
+                      /^\s*1\s*[°º]\s*/,
+                      "",
+                    ) === normalizarDetalle(ganadorVisible);
                   const canalesTV = obtenerCanalesTV(sesion.tv || "");
 
                   return (
@@ -538,33 +555,49 @@ export default function CategoriaCard({
                         </div>
                       </div>
 
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="text-xs font-bold leading-snug text-slate-100 sm:text-sm">
-                            {sesion.nombre}
-                          </h3>
-                          {estaEnVivo && (
-                            <span className="rounded bg-red-600 px-1 py-0.5 text-[9px] font-black leading-none text-white">
-                              EN VIVO
-                            </span>
+                      <div className="min-w-0 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-4">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h3 className="text-xs font-bold leading-snug text-slate-100 sm:text-sm">
+                              {sesion.nombre}
+                            </h3>
+                            {estaEnVivo && (
+                              <span className="rounded bg-red-600 px-1 py-0.5 text-[9px] font-black leading-none text-white">
+                                EN VIVO
+                              </span>
+                            )}
+                            {estaPendiente && (
+                              <span className="rounded border border-amber-500/30 bg-amber-950/60 px-1 py-0.5 text-[9px] font-bold leading-none text-amber-300">
+                                Pendiente
+                              </span>
+                            )}
+                          </div>
+                          {detalle && (
+                            <p
+                              className="mt-0.5 truncate text-[10px] font-medium text-slate-400 sm:text-xs"
+                              title={detalle}
+                            >
+                              {detalle}
+                            </p>
                           )}
-                          {estaPendiente && (
-                            <span className="rounded border border-amber-500/30 bg-amber-950/60 px-1 py-0.5 text-[9px] font-bold leading-none text-amber-300">
-                              Pendiente
-                            </span>
+                          {ganadorVisible && (
+                            <p className="mt-1 truncate text-xs text-emerald-400 md:hidden">
+                              🏆 {ganadorVisible}
+                            </p>
+                          )}
+                          {mostrarResultado && !resultadoEsGanador && (
+                            <p className="mt-0.5 truncate text-[10px] font-semibold text-amber-300 sm:text-xs">
+                              {resultado}
+                            </p>
                           )}
                         </div>
-                        {detalle && (
+                        {ganadorVisible && (
                           <p
-                            className="mt-0.5 truncate text-[10px] font-medium text-slate-400 sm:text-xs"
-                            title={detalle}
+                            className="hidden max-w-[220px] truncate rounded-full border border-emerald-500/20 bg-emerald-950/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 md:inline-flex md:items-center md:gap-1"
+                            title={ganadorVisible}
                           >
-                            {detalle}
-                          </p>
-                        )}
-                        {mostrarResultado && (
-                          <p className="mt-0.5 truncate text-[10px] font-semibold text-amber-300 sm:text-xs">
-                            {resultado}
+                            <span aria-hidden="true">🏆</span>
+                            <span className="truncate">{ganadorVisible}</span>
                           </p>
                         )}
                       </div>

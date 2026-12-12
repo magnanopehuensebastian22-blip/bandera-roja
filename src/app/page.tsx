@@ -1059,15 +1059,21 @@ const aplicarDatosMotorsport = (
   source?: Categoria,
 ): Categoria => {
   const sesiones = (categoria.sesiones || []).map((sesion) => {
+    const ganadorExistente = obtenerResultadoManualSesion(sesion);
+    if (ganadorExistente) {
+      return sesion.ganador
+        ? sesion
+        : aplicarGanadorSesion(sesion, ganadorExistente);
+    }
+
     const ganador = obtenerResultadoScrapeado(sesion.nombre, data);
     if (
       !ganador ||
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion) ||
-      (sesion.resultado?.trim() && sesion.resultado.trim() !== "-")
+      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
     ) {
       return sesion;
     }
-    return { ...sesion, estado: "Finalizado", resultado: ganador };
+    return aplicarGanadorSesion(sesion, ganador, true);
   });
   const posiciones = seleccionarCampeonato(categoria, source, data);
   return aplicarResultadosSupabase(
@@ -1170,6 +1176,11 @@ const obtenerResultadoScrapeado = (
   data: MotorsportData,
 ) => {
   const nombre = normalizarNombreSesion(nombreSesion);
+  const ganadorDeSesion = data.sesiones.find(
+    (sesion) => normalizarNombreSesion(sesion.nombre) === nombre,
+  )?.ganador.trim();
+  if (ganadorDeSesion) return ganadorDeSesion;
+
   if (
     nombre === "practica" ||
     nombre === "practice" ||
@@ -1221,19 +1232,30 @@ const aplicarDatosNASCAR = (
 ): Categoria => {
   const sesiones = filtrarSesionesNASCAR(categoria.sesiones).map((sesion) => {
     const clave = normalizarNombreSesion(sesion.nombre);
-    if (!clave.includes("practica") && !clave.includes("clasificacion")) {
+    if (
+      !clave.includes("practica") &&
+      !clave.includes("clasificacion") &&
+      !clave.includes("carrera") &&
+      clave !== "race"
+    ) {
       return sesion;
+    }
+
+    const ganadorExistente = obtenerResultadoManualSesion(sesion);
+    if (ganadorExistente) {
+      return sesion.ganador
+        ? sesion
+        : aplicarGanadorSesion(sesion, ganadorExistente);
     }
 
     const ganador = obtenerResultadoScrapeado(sesion.nombre, data);
     if (
       !ganador ||
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion) ||
-      (sesion.resultado?.trim() && sesion.resultado.trim() !== "-")
+      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
     ) {
       return sesion;
     }
-    return { ...sesion, estado: "Finalizado", resultado: ganador };
+    return aplicarGanadorSesion(sesion, ganador, true);
   });
 
   const campeonato = seleccionarCampeonato(categoria, source, data);
@@ -1279,27 +1301,51 @@ const aplicarDatosACTC = (
     ? campeonatoGeneralManual
     : data.campeonatoGeneral;
 
-  const sesionesManuales = new Set(
-    (source?.sesiones || [])
-      .filter((sesion) => obtenerResultadoManualSesion(sesion))
-      .map((sesion) => obtenerClaveSesionACTC(sesion.nombre))
-      .filter((clave): clave is ActcSessionKey => Boolean(clave)),
-  );
+  const obtenerGanadorManualACTC = (sesion: Sesion) => {
+    const ganadorActual = obtenerResultadoManualSesion(sesion);
+    if (ganadorActual) return ganadorActual;
+    const guardada = source?.sesiones?.find(
+      (candidata) =>
+        normalizarNombreSesion(candidata.nombre) ===
+        normalizarNombreSesion(sesion.nombre),
+    );
+    return guardada ? obtenerResultadoManualSesion(guardada) : undefined;
+  };
+  const obtenerGanadorACTC = (sesion: Sesion) => {
+    const ganadorManual = obtenerGanadorManualACTC(sesion);
+    if (ganadorManual) return ganadorManual;
 
-  const sesiones = (categoria.sesiones || []).map((sesion) => {
+    const sesionAPI = data.sesiones?.find(
+      (candidata) =>
+        normalizarNombreSesion(candidata.nombre) ===
+        normalizarNombreSesion(sesion.nombre),
+    );
+    const ganadorAPI =
+      sesionAPI?.ganador || sesionAPI?.lider || sesionAPI?.poleman;
+    if (ganadorAPI) return ganadorAPI;
+
     const clave = obtenerClaveSesionACTC(sesion.nombre);
-    const ganador = clave ? data.resultados[clave] : undefined;
+    return clave ? data.resultados[clave] : undefined;
+  };
+  const enriquecerSesionACTC = (sesion: Sesion): Sesion => {
+    const ganador = obtenerGanadorACTC(sesion);
+    if (!ganador) return sesion;
+
+    const esManual = Boolean(obtenerGanadorManualACTC(sesion));
+    if (sesion.ganador === limpiarNombreGanador(ganador)) return sesion;
     if (
-      !clave ||
-      !ganador ||
-      sesionesManuales.has(clave) ||
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion) ||
-      obtenerResultadoManualSesion(sesion)
+      !esManual &&
+      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
     ) {
       return sesion;
     }
-    return { ...sesion, estado: "Finalizado", resultado: ganador };
-  });
+    return aplicarGanadorSesion(
+      sesion,
+      ganador,
+      !esManual,
+    );
+  };
+  const sesiones = (categoria.sesiones || []).map(enriquecerSesionACTC);
 
   const temporadas = source?.temporadas?.length
     ? source.temporadas
@@ -1328,11 +1374,12 @@ const aplicarDatosACTC = (
   const sesionesPickUpSeparadas = ["tcpk", "tcppk"].includes(data.categoria)
     ? data.sesiones
     : undefined;
-  const sesionesActualizadas = sesionesPickUpSeparadas?.length
+  const sesionesBase = sesionesPickUpSeparadas?.length
     ? sesionesPickUpSeparadas
     : source?.sesiones?.length
       ? source.sesiones
       : sesiones;
+  const sesionesActualizadas = sesionesBase.map(enriquecerSesionACTC);
 
   return aplicarResultadosSupabase(
     {
@@ -1582,9 +1629,27 @@ const resultadoManualDeSesion = (sesion: Sesion) => {
 const esGanadorValido = (resultado?: string) =>
   Boolean(resultado?.trim() && resultado.trim() !== "-");
 
+const limpiarNombreGanador = (ganador: string) =>
+  ganador.replace(/^\s*1\s*[°º]\s*/, "").trim();
+
+const aplicarGanadorSesion = (
+  sesion: Sesion,
+  ganador: string,
+  finalizar = false,
+): Sesion => ({
+  ...sesion,
+  ...(finalizar ? { estado: "Finalizado" } : {}),
+  ganador: limpiarNombreGanador(ganador),
+});
+
 const obtenerResultadoManualSesion = (sesion: Sesion) => {
   const esContextoDeFecha = (texto?: string) =>
     Boolean(texto && /(?:^|[·•|])\s*fecha\s+\d+\b/i.test(texto));
+  const ganador = [sesion.ganador, sesion.lider, sesion.poleman].find(
+    (valor) => esGanadorValido(valor) && !esContextoDeFecha(valor),
+  );
+  if (ganador) return ganador.trim();
+
   const resultado = sesion.resultado?.trim();
   if (esGanadorValido(resultado) && !esContextoDeFecha(resultado)) {
     return resultado;
@@ -1601,15 +1666,21 @@ const complementarResultadosF1 = (
   source?: Categoria,
 ): Categoria => {
   const sesiones = (categoria.sesiones || []).map((sesion) => {
+    const ganadorExistente = obtenerResultadoManualSesion(sesion);
+    if (ganadorExistente) {
+      return sesion.ganador
+        ? sesion
+        : aplicarGanadorSesion(sesion, ganadorExistente);
+    }
+
     const ganador = obtenerResultadoScrapeado(sesion.nombre, data);
     if (
       !ganador ||
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion) ||
-      (sesion.resultado?.trim() && sesion.resultado.trim() !== "-")
+      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
     ) {
       return sesion;
     }
-    return { ...sesion, estado: "Finalizado", resultado: ganador };
+    return aplicarGanadorSesion(sesion, ganador, true);
   });
 
   const campeonato = seleccionarCampeonato(categoria, source, data);
@@ -1678,8 +1749,22 @@ const aplicarResultadosSupabase = (
   categoria: Categoria,
   source?: Categoria,
 ): Categoria => {
-  if (!source?.sesiones?.length || !categoria.sesiones?.length)
-    return categoria;
+  const sesionesCategoria = categoria.sesiones || [];
+  if (sesionesCategoria.length === 0) return categoria;
+
+  const sesionesConGanador = sesionesCategoria.map((sesion) => {
+    const ganador = obtenerResultadoManualSesion(sesion);
+    return ganador && !sesion.ganador
+      ? aplicarGanadorSesion(sesion, ganador)
+      : sesion;
+  });
+  if (!source?.sesiones?.length) {
+    return sesionesConGanador.some(
+      (sesion, indice) => sesion !== sesionesCategoria[indice],
+    )
+      ? { ...categoria, sesiones: sesionesConGanador }
+      : categoria;
+  }
 
   const resultadosManuales = new Map(
     source.sesiones.flatMap((sesion) => {
@@ -1690,17 +1775,24 @@ const aplicarResultadosSupabase = (
     }),
   );
 
-  if (resultadosManuales.size === 0) return categoria;
+  if (resultadosManuales.size === 0) {
+    return sesionesConGanador.some(
+      (sesion, indice) => sesion !== sesionesCategoria[indice],
+    )
+      ? { ...categoria, sesiones: sesionesConGanador }
+      : categoria;
+  }
 
   return {
     ...categoria,
-    sesiones: categoria.sesiones.map((sesion) => {
+    sesiones: sesionesConGanador.map((sesion) => {
       const resultado = resultadosManuales.get(resultadoManualDeSesion(sesion));
       if (!resultado) return sesion;
       return {
         ...sesion,
         estado: "Finalizado",
         resultado,
+        ganador: limpiarNombreGanador(resultado),
       };
     }),
   };
@@ -2176,6 +2268,9 @@ const convertirSesionesCalendario = (
           config.id === 7 ? carrera.status : undefined,
         ),
         detalle: "-",
+        ganador: nombre.toLowerCase().includes("carrera")
+          ? carrera.winner && limpiarNombreGanador(carrera.winner)
+          : undefined,
         resultado: nombre.toLowerCase().includes("carrera")
           ? carrera.winner
           : undefined,
@@ -2191,10 +2286,16 @@ const convertirSesionesCalendario = (
   ) {
     const timestampCarrera = carrera.sessions?.race;
     const sesionesFallback = carrera.fallbackSessions.map((sesion) => {
-      if (!timestampCarrera) return { ...sesion, tv: config.tv };
+      const ganador =
+        sesion.nombre === "Carrera" && carrera.winner
+          ? limpiarNombreGanador(carrera.winner)
+          : sesion.ganador;
+      if (!timestampCarrera) {
+        return { ...sesion, ganador, tv: config.tv };
+      }
       const fechaHora = new Date(timestampCarrera);
       if (Number.isNaN(fechaHora.getTime())) {
-        return { ...sesion, tv: config.tv };
+        return { ...sesion, ganador, tv: config.tv };
       }
       return {
         ...sesion,
@@ -2203,6 +2304,7 @@ const convertirSesionesCalendario = (
           sesion.nombre,
           carrera.status,
         ),
+        ganador,
         resultado:
           sesion.nombre === "Carrera" ? carrera.winner : sesion.resultado,
         dia: new Intl.DateTimeFormat("es-AR", {
@@ -2227,6 +2329,9 @@ const convertirSesionesCalendario = (
   }
   const sesionesFallback = (carrera.fallbackSessions || []).map((sesion) => ({
     ...sesion,
+    ...(sesion.nombre === "Carrera" && carrera.winner
+      ? { ganador: limpiarNombreGanador(carrera.winner) }
+      : {}),
     tv: config.tv,
   }));
   return config.id === 7
