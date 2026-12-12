@@ -1281,9 +1281,7 @@ const aplicarDatosACTC = (
 
   const sesionesManuales = new Set(
     (source?.sesiones || [])
-      .filter((sesion) =>
-        [sesion.resultado, sesion.detalle].some(esGanadorValido),
-      )
+      .filter((sesion) => obtenerResultadoManualSesion(sesion))
       .map((sesion) => obtenerClaveSesionACTC(sesion.nombre))
       .filter((clave): clave is ActcSessionKey => Boolean(clave)),
   );
@@ -1296,7 +1294,7 @@ const aplicarDatosACTC = (
       !ganador ||
       sesionesManuales.has(clave) ||
       !sesionPuedeRecibirResultadoScrapeado(categoria, sesion) ||
-      esGanadorValido(sesion.resultado)
+      obtenerResultadoManualSesion(sesion)
     ) {
       return sesion;
     }
@@ -1584,6 +1582,19 @@ const resultadoManualDeSesion = (sesion: Sesion) => {
 const esGanadorValido = (resultado?: string) =>
   Boolean(resultado?.trim() && resultado.trim() !== "-");
 
+const obtenerResultadoManualSesion = (sesion: Sesion) => {
+  const esContextoDeFecha = (texto?: string) =>
+    Boolean(texto && /(?:^|[·•|])\s*fecha\s+\d+\b/i.test(texto));
+  const resultado = sesion.resultado?.trim();
+  if (esGanadorValido(resultado) && !esContextoDeFecha(resultado)) {
+    return resultado;
+  }
+  const detalle = sesion.detalle?.trim();
+  return esGanadorValido(detalle) && !esContextoDeFecha(detalle)
+    ? detalle
+    : undefined;
+};
+
 const complementarResultadosF1 = (
   categoria: Categoria,
   data: MotorsportData,
@@ -1672,9 +1683,7 @@ const aplicarResultadosSupabase = (
 
   const resultadosManuales = new Map(
     source.sesiones.flatMap((sesion) => {
-      const resultado = [sesion.resultado, sesion.detalle].find(
-        esGanadorValido,
-      );
+      const resultado = obtenerResultadoManualSesion(sesion);
       return resultado
         ? [[resultadoManualDeSesion(sesion), resultado.trim()] as const]
         : [];

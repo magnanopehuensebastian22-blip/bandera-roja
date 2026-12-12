@@ -21,6 +21,171 @@ import {
 } from "@/data/historialTC2000";
 import HistorialCategoria from "./HistorialCategoria";
 
+type CanalTV = {
+  nombre: string;
+  marca: string;
+  color: string;
+};
+
+const marcasTV: {
+  buscar: string;
+  nombre: string;
+  marca: string;
+  color: string;
+}[] = [
+  {
+    buscar: "tv publica",
+    nombre: "TV Pública",
+    marca: "TVP",
+    color: "bg-sky-950 text-sky-200",
+  },
+  {
+    buscar: "deportv",
+    nombre: "DeporTV",
+    marca: "DTV",
+    color: "bg-cyan-950 text-cyan-200",
+  },
+  {
+    buscar: "motorplay",
+    nombre: "Motorplay",
+    marca: "M",
+    color: "bg-red-950 text-red-200",
+  },
+  {
+    buscar: "disney+",
+    nombre: "Disney+",
+    marca: "D+",
+    color: "bg-indigo-950 text-indigo-200",
+  },
+  {
+    buscar: "fox sports",
+    nombre: "Fox Sports",
+    marca: "FOX",
+    color: "bg-blue-950 text-blue-200",
+  },
+  {
+    buscar: "f1 tv",
+    nombre: "F1 TV",
+    marca: "F1",
+    color: "bg-red-950 text-red-200",
+  },
+  {
+    buscar: "espn",
+    nombre: "ESPN",
+    marca: "E",
+    color: "bg-rose-950 text-rose-200",
+  },
+  {
+    buscar: "fia wec tv",
+    nombre: "WEC TV",
+    marca: "WEC",
+    color: "bg-violet-950 text-violet-200",
+  },
+  {
+    buscar: "wec tv",
+    nombre: "WEC TV",
+    marca: "WEC",
+    color: "bg-violet-950 text-violet-200",
+  },
+  {
+    buscar: "tyc sports 2",
+    nombre: "TyC Sports 2",
+    marca: "TyC2",
+    color: "bg-orange-950 text-orange-200",
+  },
+  {
+    buscar: "tyc sports",
+    nombre: "TyC Sports",
+    marca: "TyC",
+    color: "bg-orange-950 text-orange-200",
+  },
+  {
+    buscar: "canal 9",
+    nombre: "Canal 9",
+    marca: "9",
+    color: "bg-fuchsia-950 text-fuchsia-200",
+  },
+];
+
+const normalizarDetalle = (texto: string) =>
+  texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const obtenerDetalleSesion = (
+  detalle: string,
+  categoria: Categoria,
+): string => {
+  const aliasCategoria = new Set(
+    [categoria.nombre, String(categoria.id)].map(normalizarDetalle),
+  );
+  const segmentos = detalle
+    .split(/\s*(?:·|•|\||–|—| - )\s*/)
+    .map((segmento) => segmento.trim())
+    .filter(Boolean);
+  const vistos = new Set<string>();
+
+  return segmentos
+    .filter((segmento) => {
+      const normalizado = normalizarDetalle(segmento);
+      if (
+        !normalizado ||
+        normalizado === "-" ||
+        aliasCategoria.has(normalizado) ||
+        vistos.has(normalizado)
+      ) {
+        return false;
+      }
+      vistos.add(normalizado);
+      return true;
+    })
+    .join(" · ");
+};
+
+const obtenerCanalesTV = (tv: string): CanalTV[] => {
+  const tvNormalizada = normalizarDetalle(tv);
+  if (!tvNormalizada || tvNormalizada === "-" || tvNormalizada.includes("confirmar")) {
+    return [
+      {
+        nombre: "A confirmar",
+        marca: "TV",
+        color: "bg-slate-800 text-slate-400",
+      },
+    ];
+  }
+
+  const partes = tv
+    .split(/\s*(?:\/|,|;|\||\by\b)\s*/i)
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  const canales = partes.map((parte) => {
+    const normalizado = normalizarDetalle(parte);
+    const marca = marcasTV.find((opcion) =>
+      normalizado.includes(opcion.buscar),
+    );
+    return marca
+      ? {
+          nombre: marca.nombre,
+          marca: marca.marca,
+          color: marca.color,
+        }
+      : {
+          nombre: parte,
+          marca: parte.replace(/\s+/g, "").slice(0, 3).toUpperCase(),
+          color: "bg-slate-800 text-slate-200",
+        };
+  });
+  const unicos = canales.filter(
+    (canal, indice) =>
+      canales.findIndex((otro) => otro.nombre === canal.nombre) === indice,
+  );
+
+  return unicos.slice(0, 2);
+};
+
 export default function CategoriaCard({
   categoria,
   fechaVencida = false,
@@ -135,26 +300,30 @@ export default function CategoriaCard({
 
   return (
     <section className="bg-slate-900 border border-slate-800 rounded overflow-hidden shadow-md">
-      <div className="bg-slate-800/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
+      <div className="bg-slate-950/90 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
         <div className="flex items-center gap-2">
-          <span className="text-lg">{categoria.bandera}</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-slate-700 bg-slate-800 text-lg">
+            {categoria.bandera}
+          </span>
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-black text-sm sm:text-base text-white uppercase tracking-wide">
                 {categoria.nombre}
               </h2>
-              <span className="text-[10px] bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded font-semibold">
-                {categoria.fecha}
+              <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-semibold whitespace-nowrap">
+                {categoria.fecha || "Temporada actual"}
               </span>
             </div>
-            <p className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-              {categoria.evento}
-              {categoria.fecha_actual && (
-                <span className="rounded bg-red-950 px-1.5 py-0.5 font-semibold text-red-300">
-                  📅 {categoria.fecha_actual}
-                </span>
-              )}
-            </p>
+            {tabActual !== "horarios" && (
+              <p className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                {categoria.evento}
+                {categoria.fecha_actual && (
+                  <span className="rounded bg-red-950 px-1.5 py-0.5 font-semibold text-red-300">
+                    📅 {categoria.fecha_actual}
+                  </span>
+                )}
+              </p>
+            )}
           </div>
         </div>
 
@@ -214,103 +383,114 @@ export default function CategoriaCard({
       {tabActual === "horarios" &&
         !fechaVencida &&
         !categoria.temporadaFinalizada && (
-          <div className="space-y-4 p-3">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-950/60 text-slate-400 text-[11px] uppercase border-b border-slate-800">
-                    <th className="py-1.5 px-2.5 w-20">Día / Hora</th>
-                    <th className="py-1.5 px-2.5">Sesión</th>
-                    <th className="py-1.5 px-2.5">Estado / Ganador</th>
-                    <th className="py-1.5 px-2.5 text-right">Dónde Ver (TV)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70">
-                  {(categoria.sesiones || []).map((sesion, index) => {
-                    const resultado = sesion.resultado?.trim();
-                    const estadoNormalizado = sesion.estado
-                      ?.trim()
-                      .toLowerCase();
-                    const estaEnVivo =
-                      estadoNormalizado?.includes("vivo") ||
-                      estadoNormalizado?.includes("en vivo");
+          <div className="p-2 sm:p-3">
+            {(categoria.sesiones || []).length > 0 ? (
+              <div className="divide-y divide-slate-800/80 border-y border-slate-800/80">
+                {(categoria.sesiones || []).map((sesion, index) => {
+                  const estadoNormalizado = sesion.estado
+                    ?.trim()
+                    .toLowerCase();
+                  const estaEnVivo = estadoNormalizado?.includes("vivo");
+                  const estaFinalizada =
+                    estadoNormalizado?.includes("finalizado") ||
+                    estadoNormalizado?.includes("finalizada");
+                  const estaPendiente =
+                    estadoNormalizado?.includes("pendiente");
+                  const detalle = obtenerDetalleSesion(
+                    sesion.detalle || "",
+                    categoria,
+                  );
+                  const resultado = obtenerDetalleSesion(
+                    sesion.resultado || "",
+                    categoria,
+                  );
+                  const mostrarResultado =
+                    resultado &&
+                    normalizarDetalle(resultado) !== normalizarDetalle(detalle);
+                  const canalesTV = obtenerCanalesTV(sesion.tv || "");
 
-                    return (
-                      <tr
-                        key={index}
-                        className={`hover:bg-slate-800/40 transition ${
-                          estaEnVivo ? "bg-red-950/25" : ""
-                        }`}
-                      >
-                        <td className="py-2 px-2.5 font-mono font-bold whitespace-nowrap">
-                          <span className="text-slate-400 mr-1">
+                  return (
+                    <article
+                      key={`${sesion.dia}-${sesion.hora}-${sesion.nombre}-${index}`}
+                      className={`grid grid-cols-[85px_minmax(0,1fr)_96px] items-center gap-2 px-1.5 py-2.5 transition hover:bg-slate-800/40 sm:grid-cols-[85px_minmax(0,1fr)_136px] sm:gap-3 sm:px-2.5 ${
+                        estaEnVivo ? "bg-red-950/25" : ""
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <span className="truncate text-[10px] font-semibold text-slate-400 sm:text-xs">
                             {sesion.dia}
                           </span>
-                          <span className="text-amber-400">{sesion.hora}</span>
-                        </td>
-                        <td className="py-2 px-2.5 font-bold text-slate-100">
-                          {sesion.nombre}
-                        </td>
-                        <td className="py-2 px-2.5">
+                          {estaFinalizada && (
+                            <span className="shrink-0 rounded bg-emerald-950/70 px-1 py-0.5 text-[9px] font-bold leading-none text-emerald-300">
+                              Final
+                            </span>
+                          )}
+                        </div>
+                        <div className="whitespace-nowrap font-mono text-[10px] font-bold text-amber-400 sm:text-xs">
+                          {sesion.hora}
+                        </div>
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="text-xs font-bold leading-snug text-slate-100 sm:text-sm">
+                            {sesion.nombre}
+                          </h3>
                           {estaEnVivo && (
-                            <span className="inline-flex items-center gap-1 bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded animate-pulse mr-1.5">
-                              ● EN VIVO
+                            <span className="rounded bg-red-600 px-1 py-0.5 text-[9px] font-black leading-none text-white">
+                              EN VIVO
                             </span>
                           )}
-                          {estadoNormalizado === "finalizado" && (
-                            <span className="inline-block bg-slate-800 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold px-1.5 py-0.5 rounded mr-1.5">
-                              🏁 Final
-                            </span>
-                          )}
-                          {estadoNormalizado === "pendiente" && (
-                            <span className="inline-block bg-amber-950/60 text-amber-300 border border-amber-500/30 text-[10px] font-bold px-1.5 py-0.5 rounded mr-1.5">
+                          {estaPendiente && (
+                            <span className="rounded border border-amber-500/30 bg-amber-950/60 px-1 py-0.5 text-[9px] font-bold leading-none text-amber-300">
                               Pendiente
                             </span>
                           )}
-                          <span className="text-slate-300 font-medium">
-                            {sesion.detalle}
-                          </span>
-                          {resultado && resultado !== "-" && (
-                            <span className="ml-1.5 text-amber-300 font-semibold">
-                              {resultado}
+                        </div>
+                        {detalle && (
+                          <p
+                            className="mt-0.5 truncate text-[10px] font-medium text-slate-400 sm:text-xs"
+                            title={detalle}
+                          >
+                            {detalle}
+                          </p>
+                        )}
+                        {mostrarResultado && (
+                          <p className="mt-0.5 truncate text-[10px] font-semibold text-amber-300 sm:text-xs">
+                            {resultado}
+                          </p>
+                        )}
+                      </div>
+
+                      <div
+                        className="flex min-w-0 flex-col items-end gap-1"
+                        aria-label={`Transmisión: ${sesion.tv}`}
+                      >
+                        {canalesTV.map((canal) => (
+                          <span
+                            key={canal.nombre}
+                            title={canal.nombre}
+                            className="inline-flex max-w-full items-center gap-1 text-[9px] font-semibold text-slate-200 sm:text-[10px]"
+                          >
+                            <span
+                              className={`flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-0.5 text-[8px] font-black leading-none ${canal.color}`}
+                            >
+                              {canal.marca}
                             </span>
-                          )}
-                        </td>
-                        <td className="py-2 px-2.5 text-right">
-                          <span className="bg-slate-800 text-sky-300 border border-slate-700 px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap">
-                            📺 {sesion.tv}
+                            <span className="truncate">{canal.nombre}</span>
                           </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {esFormulaFeeder &&
-                    (categoria.sesiones || []).length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="px-2.5 py-4 text-center text-slate-400"
-                        >
-                          Los horarios de este evento todavía no están
-                          disponibles.
-                        </td>
-                      </tr>
-                    )}
-                  {!esFormulaFeeder &&
-                    (categoria.sesiones || []).length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="px-2.5 py-4 text-center text-slate-400"
-                        >
-                          Los horarios de este evento todavía no están
-                          disponibles.
-                        </td>
-                      </tr>
-                    )}
-                </tbody>
-              </table>
-            </div>
+                        ))}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="px-2.5 py-4 text-center text-sm text-slate-400">
+                Los horarios de este evento todavía no están disponibles.
+              </p>
+            )}
           </div>
         )}
 
