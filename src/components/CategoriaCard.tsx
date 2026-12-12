@@ -518,11 +518,11 @@ export default function CategoriaCard({
                   return (
                     <article
                       key={`${sesion.dia}-${sesion.hora}-${sesion.nombre}-${index}`}
-                      className={`grid grid-cols-[minmax(66px,73px)_minmax(0,1fr)_minmax(76px,82px)] items-center gap-3 px-3 py-3 transition hover:bg-slate-800/40 sm:grid-cols-[85px_minmax(0,1fr)_136px] sm:gap-4 sm:px-3 ${
+                      className={`grid grid-cols-[minmax(66px,73px)_minmax(0,1fr)_minmax(76px,82px)] items-center gap-3 px-3 py-3 transition hover:bg-slate-800/40 sm:grid-cols-[85px_minmax(0,1fr)_136px] sm:gap-4 sm:px-3 md:grid-cols-[170px_minmax(0,1fr)_auto] md:gap-8 md:px-6 ${
                         estaEnVivo ? "bg-red-950/25" : ""
                       }`}
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 md:flex md:items-center md:gap-2">
                         <div className="flex items-center gap-1">
                           <span className="truncate text-[10px] font-semibold text-slate-400 sm:text-xs">
                             {sesion.dia}
@@ -570,7 +570,7 @@ export default function CategoriaCard({
                       </div>
 
                       <div
-                        className="flex min-w-0 flex-col items-end gap-1"
+                        className="flex min-w-0 flex-col items-end gap-1 md:flex-row md:items-center md:justify-self-end md:gap-4"
                         aria-label={`Transmisión: ${sesion.tv}`}
                       >
                         {canalesTV.map((canal) => (
