@@ -1,8 +1,10 @@
 import { load, type Cheerio } from "cheerio";
 import type { AnyNode } from "domhandler";
-import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { after, NextResponse } from "next/server";
+import { actcFallbacks } from "@/data/actcFallback";
 
-const CATEGORIAS = ["tc", "tcp", "tcpk", "tcppk"] as const;
+const CATEGORIAS = ["tc", "tcp", "tcm", "tcpm", "tcpk", "tcppk"] as const;
 type CategoriaACTC = (typeof CATEGORIAS)[number];
 
 type FilaACTC = {
@@ -24,6 +26,7 @@ type ClaveSesionACTC =
 type ElementosACTC = Cheerio<AnyNode>;
 
 type EventoCalendarioACTC = {
+  category?: string | null;
   title?: string | null;
   raceDate?: string | null;
   order?: number | null;
@@ -98,15 +101,117 @@ type ProximaFechaTCPK = FechaTemporadaACTC & {
   sesiones: SesionTCPK[];
 };
 
+type DatosACTC = {
+  categoria: CategoriaACTC;
+  copaDeOro: FilaACTC[];
+  campeonatoGeneral: FilaACTC[];
+  resultados: Partial<Record<ClaveSesionACTC, string>>;
+  fechaActual: string | null;
+  proximaFecha: string | ProximaFechaTCPK | null;
+  proxima_fecha?: string | null;
+  temporadas: TemporadaACTC[];
+  temporadaFinalizada: boolean;
+  sesiones?: SesionTCPK[];
+};
+
 const fetchOptions: RequestInit = {
   headers: {
     "User-Agent":
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     Accept:
       "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-    "Accept-Language": "es-AR,es;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Accept-Language": "es-AR,es;q=0.9",
+    Referer: "https://actc.org.ar/",
   },
   cache: "no-store",
+};
+
+const fetchACTC = (url: string | URL, options: RequestInit = {}) =>
+  fetch(url, {
+    ...options,
+    signal: AbortSignal.timeout(2_500),
+  });
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+const crearClienteSupabase = (serviceRole = false) => {
+  const key = serviceRole ? supabaseServiceRoleKey : supabaseAnonKey;
+  return supabaseUrl && key ? createClient(supabaseUrl, key) : null;
+};
+
+const esDatosACTC = (data: unknown, categoria: CategoriaACTC): data is DatosACTC =>
+  typeof data === "object" &&
+  data !== null &&
+  "categoria" in data &&
+  data.categoria === categoria &&
+  "copaDeOro" in data &&
+  Array.isArray(data.copaDeOro) &&
+  "campeonatoGeneral" in data &&
+  Array.isArray(data.campeonatoGeneral) &&
+  "temporadas" in data &&
+  Array.isArray(data.temporadas);
+
+const leerCacheACTC = async (
+  categoria: CategoriaACTC,
+): Promise<DatosACTC | null> => {
+  try {
+    const cliente = crearClienteSupabase(Boolean(supabaseServiceRoleKey));
+    if (!cliente) {
+      console.error("No se pudo leer la caché ACTC: falta configurar Supabase.");
+      return null;
+    }
+
+    const { data, error } = await cliente
+      .from("actc_cache")
+      .select("data")
+      .eq("category", categoria)
+      .abortSignal(AbortSignal.timeout(50))
+      .maybeSingle();
+
+    if (error) {
+      console.error(`No se pudo leer la caché ACTC de ${categoria}:`, error);
+      return null;
+    }
+    if (!data || !esDatosACTC(data.data, categoria)) return null;
+    return data.data;
+  } catch (error) {
+    console.error(`No se pudo leer la caché ACTC de ${categoria}:`, error);
+    return null;
+  }
+};
+
+const guardarCacheACTC = async (data: DatosACTC) => {
+  try {
+    const supabaseAdmin = crearClienteSupabase(true);
+    if (!supabaseAdmin) {
+      console.error(
+        "No se guardó la caché ACTC: falta configurar SUPABASE_SERVICE_ROLE_KEY.",
+      );
+      return;
+    }
+
+    const { error } = await supabaseAdmin.from("actc_cache").upsert(
+      {
+        category: data.categoria,
+        data,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "category" },
+    );
+    if (error) {
+      console.error(
+        `No se pudo guardar la caché ACTC de ${data.categoria}:`,
+        error,
+      );
+    }
+  } catch (error) {
+    console.error(
+      `No se pudo guardar la caché ACTC de ${data.categoria}:`,
+      error,
+    );
+  }
 };
 
 const limpiarTexto = (value: string) => value.replace(/\s+/g, " ").trim();
@@ -233,6 +338,124 @@ const encontrarSesion = (contexto: string): ClaveSesionACTC | null => {
   return null;
 };
 
+const identificarCategoriaACTC = (contexto: string): CategoriaACTC | null => {
+  const texto = contexto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  const compacto = texto.replace(/\s+/g, "");
+
+  if (
+    compacto.includes("tcppk") ||
+    texto.includes("tc pista pick up") ||
+    texto.includes("tc pista pickup")
+  ) {
+    return "tcppk";
+  }
+  if (
+    compacto.includes("tcpk") ||
+    texto.includes("tc pick up") ||
+    texto.includes("tc pickup")
+  ) {
+    return "tcpk";
+  }
+  if (compacto.includes("tcpm") || texto.includes("tc pista mouras")) {
+    return "tcpm";
+  }
+  if (compacto.includes("tcm") || texto.includes("tc mouras")) {
+    return "tcm";
+  }
+  if (compacto.includes("tcp") || texto.includes("tc pista")) {
+    return "tcp";
+  }
+  if (compacto === "tc" || texto.includes("turismo carretera")) {
+    return "tc";
+  }
+  return null;
+};
+
+const etiquetaCategoriaACTC = (categoria: CategoriaACTC) =>
+  ({
+    tc: "Turismo Carretera",
+    tcp: "TC Pista",
+    tcm: "TC Mouras",
+    tcpm: "TC Pista Mouras",
+    tcpk: "TC Pick Up",
+    tcppk: "TC Pista Pick Up",
+  })[categoria];
+
+const parsearCronogramaACTC = (
+  html: string,
+  categoria: CategoriaACTC,
+): SesionTCPK[] => {
+  const $ = load(html);
+  const sesiones: SesionTCPK[] = [];
+  const clavesVistas = new Set<string>();
+  const expresionHora =
+    /(?:[01]?\d|2[0-3]):[0-5]\d(?:\s*[-–]\s*(?:[01]?\d|2[0-3]):[0-5]\d)?/;
+
+  $("[data-category], [data-categoria], tr, .cronograma-item, .schedule-item")
+    .toArray()
+    .forEach((elemento) => {
+      const fila = $(elemento);
+      const textosCeldas = fila
+        .find(
+          "td, th, [data-session], [class*='session'], [class*='title'], [class*='name']",
+        )
+        .toArray()
+        .map((celda) => limpiarTexto($(celda).text()))
+        .filter(Boolean);
+      const textoFila = limpiarTexto(fila.text());
+      const contextoCategoria = [
+        fila.attr("data-category"),
+        fila.attr("data-categoria"),
+        fila.attr("data-category-name"),
+        textoFila,
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      if (identificarCategoriaACTC(contextoCategoria) !== categoria) return;
+
+      const nombre =
+        textosCeldas.find((texto) =>
+          /entrenamiento|practica|clasificacion|serie|final/i.test(texto),
+        ) ||
+        textoFila.match(
+          /(?:entrenamiento(?:\s+\d+)?|pr[aá]ctica(?:\s+\d+)?|clasificaci[oó]n(?:\s*[-·]?\s*grupo\s+[a-z])?|serie(?:\s+u[nñ]ica)?|final(?:\s+de\s+definici[oó]n)?)/i,
+        )?.[0];
+      const hora = textoFila.match(expresionHora)?.[0];
+      if (!nombre || !hora) return;
+
+      const textoNormalizado = textoFila
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      const dia =
+        textoNormalizado.includes("sabado")
+          ? "Sábado"
+          : textoNormalizado.includes("domingo")
+            ? "Domingo"
+            : "Fin de semana";
+      const clave = `${dia}|${hora}|${nombre}`;
+      if (clavesVistas.has(clave)) return;
+      clavesVistas.add(clave);
+
+      sesiones.push({
+        dia,
+        hora,
+        nombre,
+        estado: "Programado",
+        detalle: `${etiquetaCategoriaACTC(categoria)} · Cronograma ACTC`,
+        tv: "Canal 9 / Motorplay",
+      });
+    });
+
+  return sesiones;
+};
+
 const obtenerContextoTabla = (
   $: ReturnType<typeof load>,
   tabla: ElementosACTC,
@@ -258,7 +481,7 @@ const obtenerContextoTabla = (
     .join(" ")
     .toLowerCase();
 
-const parsearGanadores = (html: string) => {
+const parsearGanadores = (html: string, categoria: CategoriaACTC) => {
   const $ = load(html);
   const resultados: Partial<Record<ClaveSesionACTC, string>> = {};
 
@@ -266,7 +489,11 @@ const parsearGanadores = (html: string) => {
     .toArray()
     .forEach((elementoTabla) => {
       const tabla = $(elementoTabla);
-      const sesion = encontrarSesion(obtenerContextoTabla($, tabla));
+      const contexto = obtenerContextoTabla($, tabla);
+      const categoriaTabla = identificarCategoriaACTC(contexto);
+      if (categoriaTabla && categoriaTabla !== categoria) return;
+
+      const sesion = encontrarSesion(contexto);
       if (!sesion) return;
 
       const encabezados = obtenerEncabezados($, tabla);
@@ -312,22 +539,16 @@ const obtenerTextoPagina = (html: string) =>
   limpiarTexto(load(html)("body").text());
 
 const obtenerHTML = async (url: string, esTablaCopa = false) => {
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (esTablaCopa) {
-      console.log("Status HTTP Copa:", response.status);
-    }
-    if (!response.ok) {
-      console.error(
-        `ACTC respondió con estado ${response.status} ${response.statusText} para ${url}.`,
-      );
-      return "";
-    }
-    return await response.text();
-  } catch (error) {
-    console.error(`Error al consultar ${url} en ACTC:`, error);
-    return "";
+  const response = await fetchACTC(url, fetchOptions);
+  if (esTablaCopa) {
+    console.log("Status HTTP Copa:", response.status);
   }
+  if (!response.ok) {
+    throw new Error(
+      `ACTC respondió con estado ${response.status} ${response.statusText} para ${url}.`,
+    );
+  }
+  return response.text();
 };
 
 const obtenerAniosCalendario = (
@@ -378,7 +599,7 @@ const obtenerEventosCalendario = async (
           next: { revalidate: 3600 },
         }
       : fetchOptions;
-  const response = await fetch(url, opcionesFetch);
+  const response = await fetchACTC(url, opcionesFetch);
   if (!response.ok) {
     throw new Error(
       `ACTC respondió con estado ${response.status} para el calendario ${anio}.`,
@@ -389,7 +610,9 @@ const obtenerEventosCalendario = async (
   if (!payload.success || !Array.isArray(payload.data)) {
     throw new Error(`ACTC devolvió un calendario inválido para ${anio}.`);
   }
-  return payload.data;
+  return payload.data.filter(
+    (evento) => identificarCategoriaACTC(evento.category || "") === categoria,
+  );
 };
 
 const fechaISOValida = (valor: string | null | undefined) => {
@@ -513,7 +736,7 @@ const fechaActualArgentina = () => {
 };
 
 const obtenerJSON = async <T,>(url: string): Promise<T> => {
-  const response = await fetch(url, {
+  const response = await fetchACTC(url, {
     ...fetchOptions,
     headers: {
       ...fetchOptions.headers,
@@ -530,7 +753,7 @@ const obtenerJSON = async <T,>(url: string): Promise<T> => {
 
 const mapearPilotosAPI = (
   pilotos: PilotoAPIActc[] = [],
-  categoria: "tc" | "tcpk" | "tcppk",
+  categoria: CategoriaACTC,
 ): FilaACTC[] =>
   pilotos
     .map((piloto, indice) => {
@@ -546,11 +769,14 @@ const mapearPilotosAPI = (
         piloto: nombre,
         equipo:
           limpiarTexto(piloto.team || "") ||
-          (categoria === "tcppk"
-            ? "TC Pista Pick Up"
-            : categoria === "tcpk"
-              ? "TC Pick Up"
-              : "Turismo Carretera"),
+          ({
+            tcpk: "TC Pick Up",
+            tcppk: "TC Pista Pick Up",
+            tcp: "TC Pista",
+            tcm: "TC Mouras",
+            tcpm: "TC Pista Mouras",
+            tc: "Turismo Carretera",
+          } satisfies Record<CategoriaACTC, string>)[categoria],
         pg: Array.isArray(piloto.championshipEventWins)
           ? piloto.championshipEventWins.length
           : 0,
@@ -583,6 +809,9 @@ const obtenerPosicionesACTC = async (
     campeonato.data?.drivers,
     categoria,
   ).sort((a, b) => a.pos - b.pos);
+  if (!campeonatoGeneral.length) {
+    throw new Error(`ACTC no devolvió posiciones generales para ${categoria}.`);
+  }
 
   return {
     copaDeOro,
@@ -591,64 +820,8 @@ const obtenerPosicionesACTC = async (
   };
 };
 
-const sesionesDefinicionTCPK = (): SesionTCPK[] => [
-  {
-    dia: "Sábado",
-    hora: "10:40 - 11:10",
-    nombre: "Entrenamiento 1",
-    estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
-    tv: "Canal 9 / Motorplay",
-  },
-  {
-    dia: "Sábado",
-    hora: "12:35 - 13:00",
-    nombre: "Entrenamiento 2",
-    estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
-    tv: "Canal 9 / Motorplay",
-  },
-  {
-    dia: "Sábado",
-    hora: "16:12 - 16:22",
-    nombre: "Clasificación · Grupo A",
-    estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
-    tv: "Canal 9 / Motorplay",
-  },
-  {
-    dia: "Sábado",
-    hora: "16:28 - 16:36",
-    nombre: "Clasificación · Grupo B",
-    estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
-    tv: "Canal 9 / Motorplay",
-  },
-  {
-    dia: "Sábado",
-    hora: "16:42 - 16:50",
-    nombre: "Clasificación · Grupo C",
-    estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
-    tv: "Canal 9 / Motorplay",
-  },
-  {
-    dia: "Domingo",
-    hora: "10:35",
-    nombre: "Serie única",
-    estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
-    tv: "Canal 9 / Motorplay",
-  },
-  {
-    dia: "Domingo",
-    hora: "13:10 - 13:50",
-    nombre: "Final",
-    estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
-    tv: "Canal 9 / Motorplay",
-  },
-];
+const sesionesDefinicionPickUp = (categoria: "tcpk" | "tcppk") =>
+  actcFallbacks[categoria].sesiones;
 
 const obtenerDatosPickUp = async (
   categoria: "tcpk" | "tcppk",
@@ -677,9 +850,12 @@ const obtenerDatosPickUp = async (
     (fecha) => fecha.fechaISO >= hoy,
   );
   const temporadaFinalizada = !proximaCarrera;
+  const sesionesCronograma = parsearCronogramaACTC(calendarioHtml, categoria);
   const sesiones =
     proximaCarrera?.fechaISO === "2026-12-13"
-      ? sesionesDefinicionTCPK()
+      ? sesionesCronograma.length
+        ? sesionesCronograma
+        : sesionesDefinicionPickUp(categoria)
       : [];
   const proximaFecha: ProximaFechaTCPK | null = proximaCarrera
     ? { ...proximaCarrera, sesiones }
@@ -694,116 +870,226 @@ const obtenerDatosPickUp = async (
   };
 };
 
-export async function GET(request: Request) {
-  const categoriaSolicitada =
-    new URL(request.url).searchParams
-      .get("categoria")
-      ?.toLowerCase()
-      .trim() || "tc";
+const mismaAgenda = (primera: SesionTCPK[], segunda: SesionTCPK[]) =>
+  primera.length > 0 &&
+  primera.length === segunda.length &&
+  primera.every(
+    (sesion, indice) =>
+      sesion.dia === segunda[indice].dia &&
+      sesion.hora === segunda[indice].hora &&
+      sesion.nombre === segunda[indice].nombre,
+  );
 
-  if (!CATEGORIAS.includes(categoriaSolicitada as CategoriaACTC)) {
-    return NextResponse.json(
-      { ok: false, data: null, error: "Categoría ACTC no válida." },
-      { status: 400 },
+const obtenerDatosRespaldo = async (
+  categoria: CategoriaACTC,
+): Promise<{ data: DatosACTC; cacheCorregida: boolean }> => {
+  const cache = await leerCacheACTC(categoria);
+  if (cache) {
+    const esFechaDefinicion =
+      cache.proxima_fecha === "2026-12-13" ||
+      (typeof cache.proximaFecha === "object" &&
+        cache.proximaFecha?.fechaISO === "2026-12-13") ||
+      cache.temporadas.some((temporada) =>
+        temporada.fechas.some((fecha) => fecha.fechaISO === "2026-12-13"),
+      );
+    const esPickUp = categoria === "tcpk" || categoria === "tcppk";
+    const agendaSinCategoriaVerificable = cache.sesiones?.some(
+      (sesion) =>
+        identificarCategoriaACTC(`${sesion.detalle} ${sesion.nombre}`) !==
+        categoria,
     );
+    const agendaPickUpDuplicada =
+      esPickUp &&
+      esFechaDefinicion &&
+      (!cache.sesiones?.length ||
+        agendaSinCategoriaVerificable ||
+        (categoria === "tcppk" &&
+          mismaAgenda(cache.sesiones || [], actcFallbacks.tcpk.sesiones)));
+    if (!agendaPickUpDuplicada) return { data: cache, cacheCorregida: false };
+
+    const sesiones = actcFallbacks[categoria].sesiones;
+    return {
+      data: {
+        ...cache,
+        sesiones,
+        proximaFecha:
+          typeof cache.proximaFecha === "object" && cache.proximaFecha
+            ? { ...cache.proximaFecha, sesiones }
+            : cache.proximaFecha,
+      },
+      cacheCorregida: true,
+    };
   }
 
-  const categoria = categoriaSolicitada as CategoriaACTC;
-  const anioActual = Number(fechaActualArgentina().slice(0, 4));
+  const respaldoEstatico = actcFallbacks[categoria];
+  const hoy = fechaActualArgentina();
+  const temporadas = respaldoEstatico.temporadas;
+  const proximaCarrera = temporadas
+    .flatMap((temporada) => temporada.fechas)
+    .filter((fecha) => fecha.fechaISO >= hoy)
+    .sort((a, b) => a.fechaISO.localeCompare(b.fechaISO))[0];
+  const sesiones =
+    (categoria === "tcpk" || categoria === "tcppk") &&
+    proximaCarrera?.fechaISO === "2026-12-13"
+      ? sesionesDefinicionPickUp(categoria)
+      : [];
+  const proximaFecha = proximaCarrera
+    ? { ...proximaCarrera, sesiones }
+    : null;
 
+  return {
+    data: {
+      categoria,
+      copaDeOro: respaldoEstatico.copaDeOro,
+      campeonatoGeneral: respaldoEstatico.campeonatoGeneral,
+      resultados: {},
+      fechaActual: proximaCarrera?.fechaNumero || null,
+      proximaFecha,
+      proxima_fecha: proximaCarrera?.fechaISO || null,
+      temporadas,
+      temporadaFinalizada: !proximaCarrera,
+      sesiones,
+    },
+    cacheCorregida: false,
+  };
+};
+
+const obtenerDatosEnVivo = async (
+  categoria: CategoriaACTC,
+  anioActual: number,
+): Promise<DatosACTC> => {
   if (categoria === "tcpk" || categoria === "tcppk") {
-    try {
-      const data = await obtenerDatosPickUp(categoria, anioActual);
-      return NextResponse.json({
-        ok: true,
-        data: {
-          categoria,
-          ...data,
-          resultados: {},
-          fechaActual: data.proximaFecha?.fechaNumero || null,
-          proxima_fecha: data.proximaFecha?.fechaISO || null,
-        },
-      });
-    } catch (error) {
-      console.error(
-        `Error al obtener los datos de ACTC para ${categoria}:`,
-        error,
-      );
-      return NextResponse.json(
-        {
-          ok: false,
-          data: null,
-          error: `No se pudieron obtener los datos de ${categoria === "tcppk" ? "TC Pista Pick Up" : "TC Pick Up"} en ACTC.`,
-        },
-        { status: 502 },
-      );
-    }
+    const datosEnVivo = await obtenerDatosPickUp(categoria, anioActual);
+    return {
+      categoria,
+      ...datosEnVivo,
+      resultados: {},
+      fechaActual: datosEnVivo.proximaFecha?.fechaNumero || null,
+      proxima_fecha: datosEnVivo.proximaFecha?.fechaISO || null,
+    };
   }
 
   const baseURL = `https://actc.org.ar/${categoria}`;
+  const [copaHtml, campeonatoHtml, resultadosHtml, calendarioHtml] =
+    await Promise.all([
+      obtenerHTML(`${baseURL}/copa-de-oro.html`, true),
+      obtenerHTML(`${baseURL}/campeonato.html`),
+      obtenerHTML(`${baseURL}/resultados.html`),
+      obtenerHTML(`${baseURL}/calendario`),
+    ]);
 
+  const textoResultados = obtenerTextoPagina(resultadosHtml);
+  const textoCalendario = obtenerTextoPagina(calendarioHtml);
+  const temporadas = await cargarTemporadasACTC(
+    categoria,
+    calendarioHtml,
+    anioActual,
+  );
+  const hoy = fechaActualArgentina();
+  const fechasDisponibles = temporadas.flatMap(
+    (temporada) => temporada.fechas,
+  );
+  const temporadaFinalizada =
+    fechasDisponibles.length > 0 &&
+    !fechasDisponibles.some((fecha) => fecha.fechaISO >= hoy);
+
+  const posicionesTC =
+    categoria === "tc" ? await obtenerPosicionesACTC("tc", anioActual) : null;
+  const copaDeOro =
+    posicionesTC?.copaDeOro ?? parsearTablaCampeonato(copaHtml, "copa");
+  const campeonatoGeneral =
+    posicionesTC?.campeonatoGeneral ??
+    parsearTablaCampeonato(campeonatoHtml, "general");
+  if (!campeonatoGeneral.length) {
+    throw new Error(
+      `ACTC no devolvió posiciones generales para ${categoria}.`,
+    );
+  }
+
+  console.log("ACTC Scraped:", copaDeOro);
+  console.log("Filas leídas:", copaDeOro.length);
+
+  return {
+    categoria,
+    copaDeOro,
+    campeonatoGeneral,
+    resultados: parsearGanadores(resultadosHtml, categoria),
+    fechaActual: extraerFecha(textoResultados),
+    proximaFecha: extraerProximaFecha(textoCalendario),
+    temporadas,
+    temporadaFinalizada,
+    sesiones: parsearCronogramaACTC(calendarioHtml, categoria),
+  };
+};
+
+const refrescosACTCPendientes = new Set<CategoriaACTC>();
+
+const refrescarDatosACTC = async (
+  categoria: CategoriaACTC,
+  anioActual: number,
+) => {
+  if (refrescosACTCPendientes.has(categoria)) return;
+  refrescosACTCPendientes.add(categoria);
   try {
-    const [copaHtml, campeonatoHtml, resultadosHtml, calendarioHtml] =
-      await Promise.all([
-        obtenerHTML(`${baseURL}/copa-de-oro.html`, true),
-        obtenerHTML(`${baseURL}/campeonato.html`),
-        obtenerHTML(`${baseURL}/resultados.html`),
-        obtenerHTML(`${baseURL}/calendario`),
-      ]);
-
-    const textoResultados = obtenerTextoPagina(resultadosHtml);
-    const textoCalendario = obtenerTextoPagina(calendarioHtml);
-    const temporadas = await cargarTemporadasACTC(
-      categoria,
-      calendarioHtml,
-      anioActual,
-    );
-    const hoy = fechaActualArgentina();
-    const fechasDisponibles = temporadas.flatMap(
-      (temporada) => temporada.fechas,
-    );
-    const temporadaFinalizada =
-      fechasDisponibles.length > 0 &&
-      !fechasDisponibles.some((fecha) => fecha.fechaISO >= hoy);
-
-    const posicionesTC =
-      categoria === "tc"
-        ? await obtenerPosicionesACTC("tc", anioActual)
-        : null;
-    const copaDeOro =
-      posicionesTC?.copaDeOro ?? parsearTablaCampeonato(copaHtml, "copa");
-    const campeonatoGeneral =
-      posicionesTC?.campeonatoGeneral ??
-      parsearTablaCampeonato(campeonatoHtml, "general");
-
-    console.log("ACTC Scraped:", copaDeOro);
-    console.log("Filas leídas:", copaDeOro.length);
-
-    return NextResponse.json({
-      ok: true,
-      data: {
-        categoria,
-        copaDeOro,
-        campeonatoGeneral,
-        resultados: parsearGanadores(resultadosHtml),
-        fechaActual: extraerFecha(textoResultados),
-        proximaFecha: extraerProximaFecha(textoCalendario),
-        temporadas,
-        temporadaFinalizada,
-      },
-    });
+    const data = await obtenerDatosEnVivo(categoria, anioActual);
+    await guardarCacheACTC(data);
   } catch (error) {
     console.error(
-      `Error al obtener los datos de ACTC para ${categoria}:`,
+      `Error al actualizar los datos ACTC de ${categoria} en segundo plano:`,
       error,
     );
+  } finally {
+    refrescosACTCPendientes.delete(categoria);
+  }
+};
+
+export async function GET(request: Request) {
+  let categoria: CategoriaACTC = "tc";
+  try {
+    const categoriaSolicitada =
+      new URL(request.url).searchParams
+        .get("categoria")
+        ?.toLowerCase()
+        .trim() || "tc";
+
+    categoria = CATEGORIAS.includes(
+      categoriaSolicitada as CategoriaACTC,
+    )
+      ? (categoriaSolicitada as CategoriaACTC)
+      : "tc";
+    const anioActual = Number(fechaActualArgentina().slice(0, 4));
+    const { data, cacheCorregida } = await obtenerDatosRespaldo(categoria);
+    after(async () => {
+      if (cacheCorregida) await guardarCacheACTC(data);
+      await refrescarDatosACTC(categoria, anioActual);
+    });
+    return NextResponse.json({ ok: true, data }, { status: 200 });
+  } catch (error) {
+    console.error(
+      `Error al responder con caché ACTC para ${categoria}:`,
+      error,
+    );
+    const respaldo = actcFallbacks[categoria];
+    const sesiones =
+      categoria === "tcpk" || categoria === "tcppk"
+        ? respaldo.sesiones
+        : [];
     return NextResponse.json(
       {
-        ok: false,
-        data: null,
-        error: "No se pudieron obtener los datos de ACTC.",
+        ok: true,
+        data: {
+          categoria,
+          copaDeOro: respaldo.copaDeOro,
+          campeonatoGeneral: respaldo.campeonatoGeneral,
+          resultados: {},
+          fechaActual: null,
+          proximaFecha: null,
+          temporadas: respaldo.temporadas,
+          temporadaFinalizada: false,
+          sesiones,
+        },
       },
-      { status: 502 },
+      { status: 200 },
     );
   }
 }

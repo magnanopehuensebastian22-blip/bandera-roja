@@ -54,6 +54,19 @@ la temporada siguiente en TheSportsDB (liga `4409`). Si la API todavía no
 publica eventos, la categoría sigue disponible en el menú con su historial
 descendente de campeones y estadísticas de títulos.
 
+## Caché ACTC en Supabase
+
+Las categorías TC, TC Pista, TC Mouras, TC Pista Mouras, TC Pick Up y TC Pista
+Pick Up guardan las posiciones y temporadas obtenidas en vivo en `actc_cache`.
+Si ACTC no responde, la API devuelve la última copia de Supabase; para las dos
+categorías Pick Up también hay un respaldo estático local.
+
+Aplicá `supabase/migrations/20261212000000_actc_cache.sql` en el proyecto
+Supabase y configurá `SUPABASE_SERVICE_ROLE_KEY` como variable secreta del
+servidor en Vercel. El navegador puede leer la caché, pero solo el servidor
+puede actualizarla. Los registros manuales existentes en `categorias` y
+`campeonatos` mantienen prioridad sobre los datos scrapeados.
+
 ## Navegación por categorías
 
 La pantalla de Inicio muestra las temporadas activas ordenadas por su próxima

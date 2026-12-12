@@ -190,10 +190,7 @@ const normalizarFechaCategoria = (valor?: string | null) => {
   return fecha;
 };
 
-const obtenerFinDeFechaCategoria = (
-  valor?: string | null,
-  ahora?: Date,
-) => {
+const obtenerFinDeFechaCategoria = (valor?: string | null, ahora?: Date) => {
   if (!valor) return null;
   const fechaISO = normalizarFechaCategoria(valor);
   if (fechaISO) {
@@ -279,6 +276,7 @@ const esCategoriaNacional = (
   return (
     ["nacional", "nacionales"].includes(tipo) ||
     ["1", "2", "tc", "tn"].includes(id) ||
+    Boolean(obtenerSlugCategoriaACTC(categoria)) ||
     esCategoriaTCPK(categoria) ||
     esCategoriaTCPPK(categoria) ||
     esCategoriaTC2000(categoria) ||
@@ -290,10 +288,7 @@ const esCategoriaNacional = (
   );
 };
 
-const tieneFechaNacionalVencida = (
-  categoria: Categoria,
-  ahora?: Date,
-) => {
+const tieneFechaNacionalVencida = (categoria: Categoria, ahora?: Date) => {
   if (!ahora) return false;
   const finDeFecha = obtenerFinDeFechaCategoria(categoria.proxima_fecha, ahora);
   return Boolean(
@@ -568,7 +563,7 @@ type ActcStandingRow = {
 };
 
 type ActcData = {
-  categoria: "tc" | "tcp" | "tcpk" | "tcppk";
+  categoria: "tc" | "tcp" | "tcm" | "tcpm" | "tcpk" | "tcppk";
   copaDeOro: ActcStandingRow[];
   campeonatoGeneral: ActcStandingRow[];
   resultados: Partial<Record<ActcSessionKey, string>>;
@@ -643,10 +638,10 @@ type TC2000Response = {
 const sesionesPickUpRespaldo: Sesion[] = [
   {
     dia: "Sábado",
-    hora: "10:40 - 11:10",
+    hora: "11:15 - 11:45",
     nombre: "Entrenamiento 1",
     estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
+    detalle: "TC Pick Up · Fecha 11 · La Plata",
     tv: "Canal 9 / Motorplay",
   },
   {
@@ -654,7 +649,7 @@ const sesionesPickUpRespaldo: Sesion[] = [
     hora: "12:35 - 13:00",
     nombre: "Entrenamiento 2",
     estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
+    detalle: "TC Pick Up · Fecha 11 · La Plata",
     tv: "Canal 9 / Motorplay",
   },
   {
@@ -662,7 +657,7 @@ const sesionesPickUpRespaldo: Sesion[] = [
     hora: "16:12 - 16:22",
     nombre: "Clasificación · Grupo A",
     estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
+    detalle: "TC Pick Up · Fecha 11 · La Plata",
     tv: "Canal 9 / Motorplay",
   },
   {
@@ -670,7 +665,7 @@ const sesionesPickUpRespaldo: Sesion[] = [
     hora: "16:28 - 16:36",
     nombre: "Clasificación · Grupo B",
     estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
+    detalle: "TC Pick Up · Fecha 11 · La Plata",
     tv: "Canal 9 / Motorplay",
   },
   {
@@ -678,7 +673,7 @@ const sesionesPickUpRespaldo: Sesion[] = [
     hora: "16:42 - 16:50",
     nombre: "Clasificación · Grupo C",
     estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
+    detalle: "TC Pick Up · Fecha 11 · La Plata",
     tv: "Canal 9 / Motorplay",
   },
   {
@@ -686,7 +681,7 @@ const sesionesPickUpRespaldo: Sesion[] = [
     hora: "10:35",
     nombre: "Serie única",
     estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
+    detalle: "TC Pick Up · Fecha 11 · La Plata",
     tv: "Canal 9 / Motorplay",
   },
   {
@@ -694,10 +689,79 @@ const sesionesPickUpRespaldo: Sesion[] = [
     hora: "13:10 - 13:50",
     nombre: "Final de definición",
     estado: "Programado",
-    detalle: "Fecha 11 · La Plata",
+    detalle: "TC Pick Up · Fecha 11 · La Plata",
     tv: "Canal 9 / Motorplay",
   },
 ];
+
+const sesionesPistaPickUpRespaldo: Sesion[] = [
+  {
+    dia: "Sábado",
+    hora: "10:40 - 11:10",
+    nombre: "Entrenamiento 1",
+    estado: "Programado",
+    detalle: "TC Pista Pick Up · Fecha 11 · La Plata",
+    tv: "Canal 9 / Motorplay",
+  },
+  {
+    dia: "Sábado",
+    hora: "12:00 - 12:25",
+    nombre: "Entrenamiento 2",
+    estado: "Programado",
+    detalle: "TC Pista Pick Up · Fecha 11 · La Plata",
+    tv: "Canal 9 / Motorplay",
+  },
+  {
+    dia: "Sábado",
+    hora: "15:00 - 15:10",
+    nombre: "Clasificación · Grupo A",
+    estado: "Programado",
+    detalle: "TC Pista Pick Up · Fecha 11 · La Plata",
+    tv: "Canal 9 / Motorplay",
+  },
+  {
+    dia: "Sábado",
+    hora: "15:16 - 15:24",
+    nombre: "Clasificación · Grupo B",
+    estado: "Programado",
+    detalle: "TC Pista Pick Up · Fecha 11 · La Plata",
+    tv: "Canal 9 / Motorplay",
+  },
+  {
+    dia: "Sábado",
+    hora: "15:30 - 15:38",
+    nombre: "Clasificación · Grupo C",
+    estado: "Programado",
+    detalle: "TC Pista Pick Up · Fecha 11 · La Plata",
+    tv: "Canal 9 / Motorplay",
+  },
+  {
+    dia: "Domingo",
+    hora: "09:30",
+    nombre: "Serie única",
+    estado: "Programado",
+    detalle: "TC Pista Pick Up · Fecha 11 · La Plata",
+    tv: "Canal 9 / Motorplay",
+  },
+  {
+    dia: "Domingo",
+    hora: "12:20 - 13:00",
+    nombre: "Final de definición",
+    estado: "Programado",
+    detalle: "TC Pista Pick Up · Fecha 11 · La Plata",
+    tv: "Canal 9 / Motorplay",
+  },
+];
+
+const sonMismasSesiones = (primera: Sesion[], segunda: Sesion[]) =>
+  primera.length > 0 &&
+  primera.length === segunda.length &&
+  primera.every(
+    (sesion, indice) =>
+      sesion.dia === segunda[indice].dia &&
+      sesion.hora === segunda[indice].hora &&
+      sesion.nombre === segunda[indice].nombre,
+  );
 
 const sesionesTC2000Respaldo: Sesion[] = [
   {
@@ -805,6 +869,44 @@ const esCategoriaTCPPK = (categoria: Pick<Categoria, "id" | "nombre">) => {
     nombre.includes("tc pista pick up") ||
     nombre.includes("tc pista pickup")
   );
+};
+
+const obtenerSlugCategoriaACTC = (
+  categoria: Pick<Categoria, "id" | "nombre">,
+): ActcData["categoria"] | null => {
+  const id = String(categoria.id).toLowerCase();
+  const nombre = normalizarNombreSesion(categoria.nombre);
+
+  if (esCategoriaTCPPK(categoria)) return "tcppk";
+  if (esCategoriaTCPK(categoria)) return "tcpk";
+  if (
+    ["tc", "1"].includes(id) ||
+    nombre === "tc" ||
+    nombre === "turismo carretera"
+  ) {
+    return "tc";
+  }
+  if (
+    id === "tcp" ||
+    ["tcp", "tc pista", "turismo carretera pista"].includes(nombre)
+  ) {
+    return "tcp";
+  }
+  if (
+    id === "tcm" ||
+    ["tcm", "tc mouras", "turismo carretera mouras"].includes(nombre)
+  ) {
+    return "tcm";
+  }
+  if (
+    id === "tcpm" ||
+    ["tcpm", "tc pista mouras", "turismo carretera pista mouras"].includes(
+      nombre,
+    )
+  ) {
+    return "tcpm";
+  }
+  return null;
 };
 
 const esCategoriaTC2000 = (categoria: Pick<Categoria, "id" | "nombre">) =>
@@ -1166,13 +1268,16 @@ const aplicarDatosACTC = (
   data: ActcData,
   source?: Categoria,
 ): Categoria => {
-  // FUERZA BRUTA A FAVOR DEL SCRAPER: Si el scraper trae más de 5 pilotos, lo usamos sí o sí.
-  const copaDeOro =
-    data.copaDeOro.length > 5 ? data.copaDeOro : categoria.copaDeOro || [];
-  const campeonatoGeneral =
-    data.campeonatoGeneral.length > 5
-      ? data.campeonatoGeneral
-      : categoria.campeonatoGeneral || [];
+  const copaDeOroManual = source?.copaDeOro?.length
+    ? source.copaDeOro
+    : categoria.copaDeOro;
+  const campeonatoGeneralManual = source?.campeonatoGeneral?.length
+    ? source.campeonatoGeneral
+    : categoria.campeonatoGeneral;
+  const copaDeOro = copaDeOroManual?.length ? copaDeOroManual : data.copaDeOro;
+  const campeonatoGeneral = campeonatoGeneralManual?.length
+    ? campeonatoGeneralManual
+    : data.campeonatoGeneral;
 
   const sesionesManuales = new Set(
     (source?.sesiones || [])
@@ -1198,9 +1303,11 @@ const aplicarDatosACTC = (
     return { ...sesion, estado: "Finalizado", resultado: ganador };
   });
 
-  const temporadas = data.temporadas.length
-    ? data.temporadas
-    : categoria.temporadas || [];
+  const temporadas = source?.temporadas?.length
+    ? source.temporadas
+    : categoria.temporadas?.length
+      ? categoria.temporadas
+      : data.temporadas;
   const hoy = fechaArgentinaActual();
   const fechas = temporadas.flatMap((temporada) => temporada.fechas);
   const proximaCarrera = fechas
@@ -1211,12 +1318,22 @@ const aplicarDatosACTC = (
     (typeof data.proximaFecha === "object"
       ? normalizarFechaCategoria(data.proximaFecha?.fechaISO)
       : null);
-  const fechaProxima = proximaCarrera?.fechaISO || fechaAPI || null;
+  const fechaProxima =
+    source?.proxima_fecha ||
+    categoria.proxima_fecha ||
+    proximaCarrera?.fechaISO ||
+    fechaAPI ||
+    null;
   const temporadaFinalizada =
-    data.temporadaFinalizada || (fechas.length > 0 && !fechaProxima);
-  const sesionesActualizadas =
-    ["tcpk", "tcppk"].includes(data.categoria) && data.sesiones?.length
-      ? data.sesiones
+    source?.temporadaFinalizada ??
+    (data.temporadaFinalizada || (fechas.length > 0 && !fechaProxima));
+  const sesionesPickUpSeparadas = ["tcpk", "tcppk"].includes(data.categoria)
+    ? data.sesiones
+    : undefined;
+  const sesionesActualizadas = sesionesPickUpSeparadas?.length
+    ? sesionesPickUpSeparadas
+    : source?.sesiones?.length
+      ? source.sesiones
       : sesiones;
 
   return aplicarResultadosSupabase(
@@ -1225,16 +1342,21 @@ const aplicarDatosACTC = (
       copaDeOro,
       campeonatoGeneral,
       temporadas,
-      sesiones: temporadaFinalizada ? [] : sesionesActualizadas,
+      sesiones:
+        source?.sesiones?.length || !temporadaFinalizada
+          ? sesionesActualizadas
+          : [],
       ...(fechaProxima && !temporadaFinalizada
         ? {
             evento:
+              source?.evento ||
               proximaCarrera?.circuito ||
               (typeof data.proximaFecha === "object"
                 ? data.proximaFecha?.circuito
                 : null) ||
               categoria.evento,
             fecha_actual:
+              source?.fecha_actual ||
               proximaCarrera?.fechaTexto ||
               (typeof data.proximaFecha === "object"
                 ? data.proximaFecha?.fechaTexto
@@ -1246,10 +1368,10 @@ const aplicarDatosACTC = (
         : {}),
       ...(temporadaFinalizada
         ? {
-            evento: "Temporada Finalizada",
-            fecha_actual: "Finalizado",
-            proxima_fecha: null,
-            temporadaFinalizada: true,
+            evento: source?.evento || "Temporada Finalizada",
+            fecha_actual: source?.fecha_actual || "Finalizado",
+            proxima_fecha: source?.proxima_fecha ?? null,
+            temporadaFinalizada: source?.temporadaFinalizada ?? true,
           }
         : {}),
     },
@@ -1299,8 +1421,7 @@ const aplicarDatosTC2000 = (
         : proximaFecha?.fechaTexto || categoria.fecha_actual,
       proxima_fecha: temporadaFinalizada
         ? null
-        : fechaAPI ||
-          categoria.proxima_fecha,
+        : fechaAPI || categoria.proxima_fecha,
       temporadaFinalizada,
     },
     source,
@@ -1670,6 +1791,7 @@ const crearCategoriasActivasRespaldo = (fechaActiva: boolean): Categoria[] => {
     ? "Definición · Autódromo Oscar Cabalén"
     : "Temporada Finalizada";
   const sesionesPickUp = fechaActiva ? sesionesPickUpRespaldo : [];
+  const sesionesPistaPickUp = fechaActiva ? sesionesPistaPickUpRespaldo : [];
   const sesionesTC2000 = fechaActiva ? sesionesTC2000Respaldo : [];
 
   return [
@@ -1700,7 +1822,7 @@ const crearCategoriasActivasRespaldo = (fechaActiva: boolean): Categoria[] => {
       fecha_actual: fechaActual,
       proxima_fecha: proximaFecha,
       temporadaFinalizada: !fechaActiva,
-      sesiones: sesionesPickUp,
+      sesiones: sesionesPistaPickUp,
       historial: campeonesTCPPK.map(({ anio, piloto, auto }) => ({
         anio,
         campeon: piloto,
@@ -2363,8 +2485,8 @@ export default function BanderaRojaHome() {
   const [busqueda, setBusqueda] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("Todas");
   const [soloEnVivo, setSoloEnVivo] = useState(false);
-  const [categoriasBD, setCategoriasBD] = useState<Categoria[]>(
-    () => crearCategoriasActivasRespaldo(true),
+  const [categoriasBD, setCategoriasBD] = useState<Categoria[]>(() =>
+    crearCategoriasActivasRespaldo(true),
   );
   const [fechaHoyISO, setFechaHoyISO] = useState<string | null>(null);
   const [categoriaF1, setCategoriaF1] = useState<Categoria | null>(null);
@@ -2390,8 +2512,9 @@ export default function BanderaRojaHome() {
       const fechaDefinicionActiva = Boolean(
         fechaHoy && "2026-12-13" >= fechaHoy,
       );
-      const categoriasActivasRespaldo =
-        crearCategoriasActivasRespaldo(fechaDefinicionActiva);
+      const categoriasActivasRespaldo = crearCategoriasActivasRespaldo(
+        fechaDefinicionActiva,
+      );
       setCategoriasBD(categoriasActivasRespaldo);
       let categorias: Categoria[] = [];
       try {
@@ -2405,7 +2528,7 @@ export default function BanderaRojaHome() {
         } else {
           categorias = ((data || []) as CategoriaConRelaciones[]).map(
             ({ sesiones, campeonatos, ...categoria }) => {
-              const esTC = esCategoriaTurismoCarretera(categoria);
+              const esACTC = Boolean(obtenerSlugCategoriaACTC(categoria));
               const filasCampeonato = mapearCampeonatoSupabase(
                 campeonatos || [],
               );
@@ -2420,6 +2543,11 @@ export default function BanderaRojaHome() {
                   );
                 },
               );
+              const filasSinSubtabla = filasCampeonato.some((fila) =>
+                Boolean(fila.subtabla?.trim()),
+              )
+                ? []
+                : filasCampeonato;
 
               return {
                 ...categoria,
@@ -2434,15 +2562,19 @@ export default function BanderaRojaHome() {
                         .slice()
                         .sort((a, b) => a.orden - b.orden),
                 campeonato: filasCampeonato,
-                copaDeOro: esTC
+                copaDeOro: esACTC
                   ? copaDeOroSupabase.length > 0
                     ? copaDeOroSupabase
-                    : filasCampeonato
+                    : categoria.copaDeOro?.length
+                      ? categoria.copaDeOro
+                      : filasSinSubtabla
                   : categoria.copaDeOro,
-                campeonatoGeneral: esTC
+                campeonatoGeneral: esACTC
                   ? campeonatoGeneralSupabase.length > 0
                     ? campeonatoGeneralSupabase
-                    : filasCampeonato
+                    : categoria.campeonatoGeneral?.length
+                      ? categoria.campeonatoGeneral
+                      : filasSinSubtabla
                   : categoria.campeonatoGeneral,
               };
             },
@@ -2551,6 +2683,10 @@ export default function BanderaRojaHome() {
         );
       }
 
+      const agendasPickUpDuplicadas = sonMismasSesiones(
+        categorias.find(esCategoriaTCPK)?.sesiones || [],
+        categorias.find(esCategoriaTCPPK)?.sesiones || [],
+      );
       categorias = categorias.map((categoria) => {
         const respaldo = categoriasActivasRespaldo.find(
           (item) =>
@@ -2568,9 +2704,10 @@ export default function BanderaRojaHome() {
           fecha_actual: respaldo.fecha_actual,
           proxima_fecha: respaldo.proxima_fecha,
           temporadaFinalizada: respaldo.temporadaFinalizada,
-          sesiones:
-            respaldo.temporadaFinalizada
-              ? []
+          sesiones: respaldo.temporadaFinalizada
+            ? []
+            : esCategoriaTCPPK(categoria) && agendasPickUpDuplicadas
+              ? sesionesPistaPickUpRespaldo
               : categoria.sesiones?.length
                 ? categoria.sesiones
                 : respaldo.sesiones,
@@ -2579,6 +2716,73 @@ export default function BanderaRojaHome() {
 
       if (cancelled) return;
       setCategoriasBD(categorias);
+      const categoriasACTC: ActcData["categoria"][] = [
+        "tc",
+        "tcp",
+        "tcm",
+        "tcpm",
+        "tcpk",
+        "tcppk",
+      ];
+      const cargarDatosACTC = async (slug: ActcData["categoria"]) => {
+        try {
+          const response = await fetch(
+            `/api/actc?categoria=${encodeURIComponent(slug)}`,
+            { cache: "no-store" },
+          );
+          if (!response.ok) {
+            throw new Error(`El servicio ACTC respondió ${response.status}.`);
+          }
+          const payload: ActcResponse = await response.json();
+          if (!payload.ok || !payload.data || cancelled) return;
+
+          const data: ActcData = {
+            ...payload.data,
+            categoria: slug,
+            copaDeOro: Array.isArray(payload.data.copaDeOro)
+              ? payload.data.copaDeOro
+              : [],
+            campeonatoGeneral: Array.isArray(payload.data.campeonatoGeneral)
+              ? payload.data.campeonatoGeneral
+              : [],
+            sesiones: Array.isArray(payload.data.sesiones)
+              ? payload.data.sesiones
+              : [],
+            temporadas: Array.isArray(payload.data.temporadas)
+              ? payload.data.temporadas
+              : [],
+            temporadaFinalizada: payload.data.temporadaFinalizada === true,
+          };
+          const source = categorias.find(
+            (categoria) => obtenerSlugCategoriaACTC(categoria) === slug,
+          );
+          const enriquecerACTC = (categoria: Categoria): Categoria =>
+            obtenerSlugCategoriaACTC(categoria) === slug
+              ? aplicarDatosACTC(categoria, data, source)
+              : categoria;
+
+          setCategoriasBD((actuales) => actuales.map(enriquecerACTC));
+          setCategoriaF1((actual) =>
+            actual ? enriquecerACTC(actual) : actual,
+          );
+          setCategoriasFeeder((actuales) => actuales.map(enriquecerACTC));
+          setCategoriaIndyCar((actual) =>
+            actual ? enriquecerACTC(actual) : actual,
+          );
+          setCategoriasInternacionalesExtra((actuales) =>
+            actuales.map(enriquecerACTC),
+          );
+          setCategoriaWRC((actual) =>
+            actual ? enriquecerACTC(actual) : actual,
+          );
+        } catch (error) {
+          console.error(`Error al cargar los datos ACTC de ${slug}:`, error);
+        }
+      };
+      categoriasACTC.forEach((slug) => {
+        void cargarDatosACTC(slug);
+      });
+
       const categoriaWRCSupabase = categorias.find(
         (categoria) =>
           Number(categoria.id) === 11 ||
@@ -3053,107 +3257,6 @@ export default function BanderaRojaHome() {
         ]),
       ];
       const datosMotorsport = new Map<string, MotorsportData>();
-      const datosACTCPromise = fetch("/api/actc?categoria=tc", {
-        cache: "no-store",
-      })
-        .then(async (response) => {
-          if (!response.ok) {
-            throw new Error(
-              `El servicio de ACTC respondió con estado ${response.status}.`,
-            );
-          }
-          const payload: ActcResponse = await response.json();
-          if (!payload.ok || !payload.data) return null;
-          if (
-            !Array.isArray(payload.data.copaDeOro) &&
-            !Array.isArray(payload.data.campeonatoGeneral)
-          ) {
-            return null;
-          }
-          return {
-            ...payload.data,
-            copaDeOro: Array.isArray(payload.data.copaDeOro)
-              ? payload.data.copaDeOro
-              : [],
-            campeonatoGeneral: Array.isArray(payload.data.campeonatoGeneral)
-              ? payload.data.campeonatoGeneral
-              : [],
-            temporadas: Array.isArray(payload.data.temporadas)
-              ? payload.data.temporadas
-              : [],
-            temporadaFinalizada: payload.data.temporadaFinalizada === true,
-          };
-        })
-        .catch((error: unknown) => {
-          console.error("Error al cargar los datos de ACTC:", error);
-          return null;
-        });
-      const datosTCPKPromise = fetch("/api/actc?categoria=tcpk", {
-        cache: "no-store",
-      })
-        .then(async (response) => {
-          if (!response.ok) {
-            throw new Error(
-              `El servicio de ACTC para TC Pick Up respondió con estado ${response.status}.`,
-            );
-          }
-          const payload: ActcResponse = await response.json();
-          if (!payload.ok || !payload.data) return null;
-          return {
-            ...payload.data,
-            categoria: "tcpk" as const,
-            copaDeOro: Array.isArray(payload.data.copaDeOro)
-              ? payload.data.copaDeOro
-              : [],
-            campeonatoGeneral: Array.isArray(payload.data.campeonatoGeneral)
-              ? payload.data.campeonatoGeneral
-              : [],
-            sesiones: Array.isArray(payload.data.sesiones)
-              ? payload.data.sesiones
-              : [],
-            temporadas: Array.isArray(payload.data.temporadas)
-              ? payload.data.temporadas
-              : [],
-            temporadaFinalizada: payload.data.temporadaFinalizada === true,
-          };
-        })
-        .catch((error: unknown) => {
-          console.error("Error al cargar los datos de TC Pick Up:", error);
-          return null;
-        });
-      const datosTCPPKPromise = fetch("/api/actc?categoria=tcppk", {
-        cache: "no-store",
-      })
-        .then(async (response) => {
-          if (!response.ok) {
-            throw new Error(
-              `El servicio de ACTC para TC Pista Pick Up respondió con estado ${response.status}.`,
-            );
-          }
-          const payload: ActcResponse = await response.json();
-          if (!payload.ok || !payload.data) return null;
-          return {
-            ...payload.data,
-            categoria: "tcppk" as const,
-            copaDeOro: Array.isArray(payload.data.copaDeOro)
-              ? payload.data.copaDeOro
-              : [],
-            campeonatoGeneral: Array.isArray(payload.data.campeonatoGeneral)
-              ? payload.data.campeonatoGeneral
-              : [],
-            sesiones: Array.isArray(payload.data.sesiones)
-              ? payload.data.sesiones
-              : [],
-            temporadas: Array.isArray(payload.data.temporadas)
-              ? payload.data.temporadas
-              : [],
-            temporadaFinalizada: payload.data.temporadaFinalizada === true,
-          };
-        })
-        .catch((error: unknown) => {
-          console.error("Error al cargar los datos de TC Pista Pick Up:", error);
-          return null;
-        });
       const datosTC2000Promise = fetch("/api/tc2000", { cache: "no-store" })
         .then(async (response) => {
           if (!response.ok) {
@@ -3225,10 +3328,7 @@ export default function BanderaRojaHome() {
           }
         }),
       );
-      const [datosACTC, datosTCPK, datosTCPPK, datosTC2000, datosTN] = await Promise.all([
-        datosACTCPromise,
-        datosTCPKPromise,
-        datosTCPPKPromise,
+      const [datosTC2000, datosTN] = await Promise.all([
         datosTC2000Promise,
         datosTNPromise,
       ]);
@@ -3239,21 +3339,9 @@ export default function BanderaRojaHome() {
           const source = categorias.find(esCategoriaTurismoNacional);
           return aplicarDatosTN(categoria, datosTN, source);
         }
-        if (datosTCPK && esCategoriaTCPK(categoria)) {
-          const source = categorias.find(esCategoriaTCPK);
-          return aplicarDatosACTC(categoria, datosTCPK, source);
-        }
-        if (datosTCPPK && esCategoriaTCPPK(categoria)) {
-          const source = categorias.find(esCategoriaTCPPK);
-          return aplicarDatosACTC(categoria, datosTCPPK, source);
-        }
         if (datosTC2000 && esCategoriaTC2000(categoria)) {
           const source = categorias.find(esCategoriaTC2000);
           return aplicarDatosTC2000(categoria, datosTC2000, source);
-        }
-        if (datosACTC && esCategoriaTurismoCarretera(categoria)) {
-          const source = categorias.find(esCategoriaTurismoCarretera);
-          return aplicarDatosACTC(categoria, datosACTC, source);
         }
         if (esCategoriaF1(categoria)) {
           const data = datosMotorsport.get("f1");
@@ -3341,16 +3429,10 @@ export default function BanderaRojaHome() {
     }),
   );
   const categoriasFiltradas = categoriasActivas.filter((categoria) => {
-    if (
-      filtroTipo === "Nacionales" &&
-      !esCategoriaNacional(categoria)
-    ) {
+    if (filtroTipo === "Nacionales" && !esCategoriaNacional(categoria)) {
       return false;
     }
-    if (
-      filtroTipo === "Internacionales" &&
-      esCategoriaNacional(categoria)
-    ) {
+    if (filtroTipo === "Internacionales" && esCategoriaNacional(categoria)) {
       return false;
     }
     if (
@@ -3389,9 +3471,7 @@ export default function BanderaRojaHome() {
       categoriaSeleccionada.temporadas?.length),
   );
   const categoriaSeleccionadaConTemporadasACTC = Boolean(
-    categoriaSeleccionada &&
-    esCategoriaTurismoCarretera(categoriaSeleccionada) &&
-    categoriaSeleccionada.temporadas?.length,
+    categoriaSeleccionada && obtenerSlugCategoriaACTC(categoriaSeleccionada),
   );
   const categoriaSeleccionadaConTemporadasF1 = Boolean(
     categoriaSeleccionada &&
@@ -3554,36 +3634,34 @@ export default function BanderaRojaHome() {
                 </div>
               </section>
             )
+          ) : categoriasFiltradas.length > 0 ? (
+            categoriasFiltradas.map((categoria) => (
+              <CategoriaCard key={categoria.id} categoria={categoria} />
+            ))
           ) : (
-            categoriasFiltradas.length > 0 ? (
-              categoriasFiltradas.map((categoria) => (
-                <CategoriaCard key={categoria.id} categoria={categoria} />
-              ))
-            ) : (
-              <section
-                aria-live="polite"
-                className="rounded-lg border border-slate-700 bg-slate-900 px-5 py-8 text-center shadow-md"
+            <section
+              aria-live="polite"
+              className="rounded-lg border border-slate-700 bg-slate-900 px-5 py-8 text-center shadow-md"
+            >
+              <h2 className="text-base font-black text-white">
+                {todasLasTemporadasFinalizadas
+                  ? `Todas las temporadas ${fechaHoyISO?.slice(0, 4) || "2026"} han finalizado.`
+                  : categoriasActivas.length === 0
+                    ? "No hay fechas activas disponibles en este momento."
+                    : "No hay categorías activas que coincidan con los filtros actuales."}
+              </h2>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
+                Seleccioná una categoría del menú lateral para consultar tablas,
+                campeones e historiales.
+              </p>
+              <button
+                type="button"
+                onClick={() => setMenuAbierto(true)}
+                className="mt-4 rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-bold text-slate-200 transition hover:bg-slate-700"
               >
-                <h2 className="text-base font-black text-white">
-                  {todasLasTemporadasFinalizadas
-                    ? `Todas las temporadas ${fechaHoyISO?.slice(0, 4) || "2026"} han finalizado.`
-                    : categoriasActivas.length === 0
-                      ? "No hay fechas activas disponibles en este momento."
-                      : "No hay categorías activas que coincidan con los filtros actuales."}
-                </h2>
-                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
-                  Seleccioná una categoría del menú lateral para consultar
-                  tablas, campeones e historiales.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setMenuAbierto(true)}
-                  className="mt-4 rounded border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-bold text-slate-200 transition hover:bg-slate-700"
-                >
-                  Abrir menú de categorías
-                </button>
-              </section>
-            )
+                Abrir menú de categorías
+              </button>
+            </section>
           )}
         </main>
       </div>

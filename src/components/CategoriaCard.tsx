@@ -55,6 +55,17 @@ export default function CategoriaCard({
     ["1", "tc"].includes(String(categoria.id).toLowerCase()) ||
     nombreCategoria === "tc" ||
     nombreCategoria === "turismo carretera";
+  const esTCP =
+    String(categoria.id).toLowerCase() === "tcp" ||
+    ["tcp", "tc pista", "turismo carretera pista"].includes(nombreCategoria);
+  const esTCM =
+    String(categoria.id).toLowerCase() === "tcm" ||
+    ["tcm", "tc mouras", "turismo carretera mouras"].includes(nombreCategoria);
+  const esTCPM =
+    String(categoria.id).toLowerCase() === "tcpm" ||
+    ["tcpm", "tc pista mouras", "turismo carretera pista mouras"].includes(
+      nombreCategoria,
+    );
   const esTCPK =
     ["tcpk", "tc-pick-up", "tc_pick_up"].includes(
       String(categoria.id).toLowerCase(),
@@ -71,7 +82,8 @@ export default function CategoriaCard({
   const esTC2000 =
     String(categoria.id).toLowerCase() === "tc2000" ||
     nombreCategoria.includes("tc2000");
-  const esACTC = esTurismoCarretera || esTCPK || esTCPPK;
+  const esACTC =
+    esTurismoCarretera || esTCP || esTCM || esTCPM || esTCPK || esTCPPK;
   const mostrarCampeonatoEquipos =
     esFormula1 || String(categoria.id) === "6" || nombreCategoria === "motogp";
   const esCategoriaInternacionalConHistorial =
