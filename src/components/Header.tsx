@@ -7,8 +7,6 @@ type HeaderProps = {
   setBusqueda: Dispatch<SetStateAction<string>>;
   filtroTipo: string;
   setFiltroTipo: Dispatch<SetStateAction<string>>;
-  soloEnVivo: boolean;
-  setSoloEnVivo: Dispatch<SetStateAction<boolean>>;
   onToggleMenu?: () => void;
   menuAbierto?: boolean;
 };
@@ -18,66 +16,45 @@ export default function Header({
   setBusqueda,
   filtroTipo,
   setFiltroTipo,
-  soloEnVivo,
-  setSoloEnVivo,
   onToggleMenu,
   menuAbierto = false,
 }: HeaderProps) {
   return (
     <header className="bg-slate-900 border-b border-red-600/40 sticky top-0 z-50 shadow-lg">
-      <div className="max-w-5xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {onToggleMenu && (
-            <button
-              type="button"
-              onClick={onToggleMenu}
-              className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
-              aria-label={
-                menuAbierto ? "Cerrar menú de categorías" : "Abrir menú de categorías"
-              }
-              aria-expanded={menuAbierto}
-            >
-              ☰
-            </button>
-          )}
-          <span className="bg-red-600 text-white font-black px-2 py-0.5 rounded text-sm tracking-wider animate-pulse">
-            🚩 BR
-          </span>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-lg md:text-xl font-black tracking-tight text-white uppercase">
-              Bandera <span className="text-red-500">Roja</span>
-            </h1>
-            <input
-              type="text"
-              value={busqueda}
-              onChange={(event) => setBusqueda(event.target.value)}
-              placeholder="Buscar categoría, piloto o carrera..."
-              aria-label="Buscar categoría, piloto o carrera"
-              className="w-full sm:w-72 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-red-500 focus:outline-none"
-            />
-          </div>
-          <span className="hidden sm:inline-block text-[11px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">
-            Hora Argentina (GMT-3)
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs">
+      <div className="mx-auto grid max-w-5xl grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 px-3 py-2.5">
+        {onToggleMenu ? (
           <button
-            onClick={() => setSoloEnVivo(!soloEnVivo)}
-            className={`px-2.5 py-1.5 rounded font-bold flex items-center gap-1.5 transition border ${
-              soloEnVivo
-                ? "bg-red-600 text-white border-red-500"
-                : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
-            }`}
+            type="button"
+            onClick={onToggleMenu}
+            className="col-start-1 row-start-1 justify-self-start rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
+            aria-label={
+              menuAbierto ? "Cerrar filtros por país" : "Abrir filtros por país"
+            }
+            aria-expanded={menuAbierto}
           >
-            <span className="w-2 h-2 rounded-full bg-red-400 animate-ping" />
-            EN PISTA AHORA
+            ☰
           </button>
+        ) : (
+          <span aria-hidden="true" className="col-start-1 row-start-1" />
+        )}
+        <div className="col-start-2 row-start-1 flex min-w-0 flex-col items-center gap-1">
+          <h1 className="text-center text-lg font-black tracking-tight text-white md:text-xl">
+            BANDERA <span className="text-red-500">ROJA</span>
+          </h1>
+          <input
+            type="text"
+            value={busqueda}
+            onChange={(event) => setBusqueda(event.target.value)}
+            placeholder="Buscar categoría, piloto o carrera..."
+            aria-label="Buscar categoría, piloto o carrera"
+            className="w-full max-w-80 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-center text-xs text-slate-100 placeholder:text-slate-500 focus:border-red-500 focus:outline-none"
+          />
         </div>
+        <span aria-hidden="true" className="col-start-3 row-start-1" />
       </div>
 
       <div className="bg-slate-950/80 border-t border-slate-800">
-        <div className="max-w-5xl mx-auto px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto text-xs">
+        <div className="max-w-5xl mx-auto px-3 py-1.5 flex items-center justify-center gap-1.5 overflow-x-auto text-xs">
           {["Todas", "Internacionales", "Nacionales"].map((tipo) => (
             <button
               key={tipo}
@@ -91,6 +68,9 @@ export default function Header({
               {tipo}
             </button>
           ))}
+          <span className="ml-1 hidden shrink-0 rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400 sm:inline-block">
+            Hora Argentina (GMT-3)
+          </span>
         </div>
       </div>
     </header>

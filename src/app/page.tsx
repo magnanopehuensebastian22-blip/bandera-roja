@@ -918,7 +918,115 @@ const esCategoriaTurismoNacional = (
 ) =>
   String(categoria.id).toLowerCase() === "tn" ||
   String(categoria.id) === "2" ||
-  ["tn", "turismo nacional"].includes(normalizarNombreSesion(categoria.nombre));
+  ["tn", "turismo nacional"].includes(
+    normalizarNombreSesion(categoria.nombre),
+  ) ||
+  normalizarNombreSesion(categoria.nombre).includes("turismo nacional");
+
+type OpcionFiltroPais = {
+  etiqueta: string;
+  coincide: (categoria: Categoria) => boolean;
+};
+
+type GrupoFiltroPais = {
+  id: string;
+  nombre: string;
+  icono: string;
+  opciones: OpcionFiltroPais[];
+};
+
+const gruposFiltroPais: GrupoFiltroPais[] = [
+  {
+    id: "internacional",
+    nombre: "INTERNACIONAL",
+    icono: "🌐",
+    opciones: [
+      { etiqueta: "F1", coincide: esCategoriaF1 },
+      {
+        etiqueta: "F2",
+        coincide: (categoria) =>
+          obtenerClaveCategoria(categoria) === "formula-2",
+      },
+      {
+        etiqueta: "F3",
+        coincide: (categoria) =>
+          obtenerClaveCategoria(categoria) === "formula-3",
+      },
+      {
+        etiqueta: "WEC",
+        coincide: (categoria) =>
+          String(categoria.id) === "8" ||
+          normalizarNombreSesion(categoria.nombre).includes("wec") ||
+          normalizarNombreSesion(categoria.nombre).includes("endurance"),
+      },
+      {
+        etiqueta: "MotoGP",
+        coincide: (categoria) =>
+          String(categoria.id) === "6" ||
+          normalizarNombreSesion(categoria.nombre).includes("motogp"),
+      },
+      {
+        etiqueta: "Formula E",
+        coincide: (categoria) =>
+          String(categoria.id) === "9" ||
+          normalizarNombreSesion(categoria.nombre).includes("formula e"),
+      },
+      {
+        etiqueta: "WRC",
+        coincide: (categoria) =>
+          String(categoria.id) === "11" ||
+          normalizarNombreSesion(categoria.nombre).includes("wrc") ||
+          normalizarNombreSesion(categoria.nombre).includes("rally"),
+      },
+    ],
+  },
+  {
+    id: "argentina",
+    nombre: "ARGENTINA",
+    icono: "🇦🇷",
+    opciones: [
+      {
+        etiqueta: "Turismo Carretera (TC)",
+        coincide: esCategoriaTurismoCarretera,
+      },
+      {
+        etiqueta: "TC Pista",
+        coincide: (categoria) => obtenerSlugCategoriaACTC(categoria) === "tcp",
+      },
+      {
+        etiqueta: "TC Mouras",
+        coincide: (categoria) => obtenerSlugCategoriaACTC(categoria) === "tcm",
+      },
+      {
+        etiqueta: "TC Pista Mouras",
+        coincide: (categoria) => obtenerSlugCategoriaACTC(categoria) === "tcpm",
+      },
+      { etiqueta: "TC Pick Up", coincide: esCategoriaTCPK },
+      { etiqueta: "TC Pista Pick Up", coincide: esCategoriaTCPPK },
+      { etiqueta: "TN (Clase 2 y 3)", coincide: esCategoriaTurismoNacional },
+      { etiqueta: "TC2000", coincide: esCategoriaTC2000 },
+      {
+        etiqueta: "Top Race",
+        coincide: (categoria) =>
+          normalizarNombreSesion(categoria.nombre).includes("top race"),
+      },
+    ],
+  },
+  {
+    id: "estados-unidos",
+    nombre: "ESTADOS UNIDOS",
+    icono: "🇺🇸",
+    opciones: [
+      { etiqueta: "IndyCar", coincide: esCategoriaIndyCar },
+      {
+        etiqueta: "NASCAR Cup",
+        coincide: (categoria) =>
+          String(categoria.id) === "7" ||
+          normalizarNombreSesion(categoria.nombre).includes("nascar"),
+      },
+    ],
+  },
+];
 
 const historialesEstaticos: Record<
   string,
@@ -1067,10 +1175,7 @@ const aplicarDatosMotorsport = (
     }
 
     const ganador = obtenerResultadoScrapeado(sesion.nombre, data);
-    if (
-      !ganador ||
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
-    ) {
+    if (!ganador || !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)) {
       return sesion;
     }
     return aplicarGanadorSesion(sesion, ganador, true);
@@ -1176,9 +1281,9 @@ const obtenerResultadoScrapeado = (
   data: MotorsportData,
 ) => {
   const nombre = normalizarNombreSesion(nombreSesion);
-  const ganadorDeSesion = data.sesiones.find(
-    (sesion) => normalizarNombreSesion(sesion.nombre) === nombre,
-  )?.ganador.trim();
+  const ganadorDeSesion = data.sesiones
+    .find((sesion) => normalizarNombreSesion(sesion.nombre) === nombre)
+    ?.ganador.trim();
   if (ganadorDeSesion) return ganadorDeSesion;
 
   if (
@@ -1249,10 +1354,7 @@ const aplicarDatosNASCAR = (
     }
 
     const ganador = obtenerResultadoScrapeado(sesion.nombre, data);
-    if (
-      !ganador ||
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
-    ) {
+    if (!ganador || !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)) {
       return sesion;
     }
     return aplicarGanadorSesion(sesion, ganador, true);
@@ -1333,17 +1435,10 @@ const aplicarDatosACTC = (
 
     const esManual = Boolean(obtenerGanadorManualACTC(sesion));
     if (sesion.ganador === limpiarNombreGanador(ganador)) return sesion;
-    if (
-      !esManual &&
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
-    ) {
+    if (!esManual && !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)) {
       return sesion;
     }
-    return aplicarGanadorSesion(
-      sesion,
-      ganador,
-      !esManual,
-    );
+    return aplicarGanadorSesion(sesion, ganador, !esManual);
   };
   const sesiones = (categoria.sesiones || []).map(enriquecerSesionACTC);
 
@@ -1674,10 +1769,7 @@ const complementarResultadosF1 = (
     }
 
     const ganador = obtenerResultadoScrapeado(sesion.nombre, data);
-    if (
-      !ganador ||
-      !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)
-    ) {
+    if (!ganador || !sesionPuedeRecibirResultadoScrapeado(categoria, sesion)) {
       return sesion;
     }
     return aplicarGanadorSesion(sesion, ganador, true);
@@ -2598,7 +2690,6 @@ type ApiRaceResponse = {
 export default function BanderaRojaHome() {
   const [busqueda, setBusqueda] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("Todas");
-  const [soloEnVivo, setSoloEnVivo] = useState(false);
   const [categoriasBD, setCategoriasBD] = useState<Categoria[]>(() =>
     crearCategoriasActivasRespaldo(true),
   );
@@ -2614,7 +2705,10 @@ export default function BanderaRojaHome() {
   const [categoriaSeleccionadaId, setCategoriaSeleccionadaId] = useState<
     string | null
   >(null);
+  const [categoriaSinDatosSeleccionada, setCategoriaSinDatosSeleccionada] =
+    useState<string | null>(null);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [grupoPaisAbierto, setGrupoPaisAbierto] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -3550,12 +3644,6 @@ export default function BanderaRojaHome() {
       return false;
     }
     if (
-      soloEnVivo &&
-      !(categoria.sesiones || []).some((sesion) => sesion.estado === "EN VIVO")
-    ) {
-      return false;
-    }
-    if (
       terminoBusqueda &&
       ![
         categoria.nombre,
@@ -3601,10 +3689,13 @@ export default function BanderaRojaHome() {
   const categoriaSeleccionadaTC2000 = Boolean(
     categoriaSeleccionada && esCategoriaTC2000(categoriaSeleccionada),
   );
-  const categoriasNacionales = categoriasFinales.filter(esCategoriaNacional);
-  const categoriasInternacionales = categoriasFinales.filter(
-    (categoria) => !categoriasNacionales.includes(categoria),
-  );
+  const gruposPaises = gruposFiltroPais.map(({ opciones, ...grupo }) => ({
+    ...grupo,
+    categorias: opciones.map((opcion) => {
+      const categoria = categoriasFinales.find(opcion.coincide);
+      return { etiqueta: opcion.etiqueta, categoria };
+    }),
+  }));
 
   return (
     <div className="min-h-screen bg-slate-950 font-sans text-slate-100">
@@ -3612,7 +3703,7 @@ export default function BanderaRojaHome() {
         <button
           type="button"
           className="fixed inset-0 z-30 bg-black/60 md:hidden"
-          aria-label="Cerrar menú de categorías"
+          aria-label="Cerrar filtros por país"
           onClick={() => setMenuAbierto(false)}
         />
       )}
@@ -3623,13 +3714,13 @@ export default function BanderaRojaHome() {
       >
         <div className="mb-5 flex items-center justify-between">
           <span className="text-sm font-black uppercase tracking-wide">
-            Bandera <span className="text-red-500">Roja</span>
+            Filtros por país
           </span>
           <button
             type="button"
             className="rounded px-2 py-1 text-slate-400 hover:bg-slate-800 md:hidden"
             onClick={() => setMenuAbierto(false)}
-            aria-label="Cerrar menú"
+            aria-label="Cerrar filtros por país"
           >
             ✕
           </button>
@@ -3638,6 +3729,7 @@ export default function BanderaRojaHome() {
           type="button"
           onClick={() => {
             setCategoriaSeleccionadaId(null);
+            setCategoriaSinDatosSeleccionada(null);
             setMenuAbierto(false);
           }}
           className={`mb-5 w-full rounded border px-3 py-2 text-left text-sm font-bold ${
@@ -3649,54 +3741,106 @@ export default function BanderaRojaHome() {
           🏠 Inicio (Próximas fechas)
         </button>
 
-        {[
-          { titulo: "Nacionales", categorias: categoriasNacionales },
-          { titulo: "Internacionales", categorias: categoriasInternacionales },
-        ].map((grupo) => (
-          <section key={grupo.titulo} className="mb-5">
-            <h2 className="mb-2 px-2 text-[10px] font-black uppercase tracking-widest text-slate-500">
-              {grupo.titulo}
-            </h2>
-            <ul className="space-y-1">
-              {grupo.categorias.map((categoria) => {
-                const finalizada = estaTemporadaFinalizada(categoria);
-                const seleccionada =
-                  String(categoria.id) === categoriaSeleccionadaId;
-                return (
-                  <li key={categoria.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCategoriaSeleccionadaId(String(categoria.id));
-                        setMenuAbierto(false);
-                      }}
-                      className={`flex w-full items-center gap-2 rounded px-2 py-2 text-left text-xs ${
-                        seleccionada
-                          ? "bg-slate-700 text-white"
-                          : "text-slate-300 hover:bg-slate-800"
-                      }`}
-                    >
-                      <span>{categoria.bandera}</span>
-                      <span className="min-w-0 flex-1 truncate font-semibold">
-                        {categoria.nombre}
-                      </span>
-                      {finalizada && (
-                        <span className="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-300">
-                          Finalizada
-                        </span>
-                      )}
-                      {!finalizada && !categoria.proxima_fecha && (
-                        <span className="shrink-0 rounded bg-amber-950/60 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-300">
-                          Sin calendario
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <div className="space-y-2">
+          {gruposPaises.map((grupo) => {
+            const abierto = grupoPaisAbierto === grupo.id;
+            return (
+              <section
+                key={grupo.id}
+                className="overflow-hidden rounded border border-slate-800 bg-slate-950/50"
+              >
+                <button
+                  type="button"
+                  onClick={() => setGrupoPaisAbierto(abierto ? null : grupo.id)}
+                  className="flex w-full items-center gap-3 px-3 py-3 text-left text-xs font-black tracking-wide text-white transition hover:bg-slate-800"
+                  aria-expanded={abierto}
+                  aria-controls={`categorias-${grupo.id}`}
+                >
+                  <span className="text-base" aria-hidden="true">
+                    {grupo.icono}
+                  </span>
+                  <span className="flex-1">{grupo.nombre}</span>
+                  <span
+                    className={`text-lg leading-none text-slate-400 transition-transform ${
+                      abierto ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    ⌄
+                  </span>
+                </button>
+                {abierto && (
+                  <ul
+                    id={`categorias-${grupo.id}`}
+                    className="divide-y divide-slate-800/80 border-t border-slate-800"
+                  >
+                    {grupo.categorias.map(({ categoria, etiqueta }) => {
+                      if (!categoria) {
+                        return (
+                          <li key={etiqueta}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCategoriaSeleccionadaId(null);
+                                setCategoriaSinDatosSeleccionada(etiqueta);
+                                setMenuAbierto(false);
+                              }}
+                              className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition ${
+                                categoriaSinDatosSeleccionada === etiqueta
+                                  ? "bg-red-950/60 text-slate-300"
+                                  : "text-slate-500 hover:bg-slate-800 hover:text-slate-300"
+                              }`}
+                            >
+                              <span className="flex-1">{etiqueta}</span>
+                              <span className="text-[9px] font-bold uppercase">
+                                Sin datos
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      }
+
+                      const finalizada = estaTemporadaFinalizada(categoria);
+                      const seleccionada =
+                        String(categoria.id) === categoriaSeleccionadaId;
+                      return (
+                        <li key={categoria.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCategoriaSeleccionadaId(String(categoria.id));
+                              setCategoriaSinDatosSeleccionada(null);
+                              setMenuAbierto(false);
+                            }}
+                            className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition ${
+                              seleccionada
+                                ? "bg-red-950/60 text-white"
+                                : "text-slate-300 hover:bg-slate-800"
+                            }`}
+                          >
+                            <span className="min-w-0 flex-1 font-semibold">
+                              {etiqueta}
+                            </span>
+                            {finalizada && (
+                              <span className="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-300">
+                                Finalizada
+                              </span>
+                            )}
+                            {!finalizada && !categoria.proxima_fecha && (
+                              <span className="shrink-0 rounded bg-amber-950/60 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-300">
+                                Sin calendario
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
       </aside>
 
       <div
@@ -3709,14 +3853,24 @@ export default function BanderaRojaHome() {
           setBusqueda={setBusqueda}
           filtroTipo={filtroTipo}
           setFiltroTipo={setFiltroTipo}
-          soloEnVivo={soloEnVivo}
-          setSoloEnVivo={setSoloEnVivo}
           onToggleMenu={() => setMenuAbierto((abierto) => !abierto)}
           menuAbierto={menuAbierto}
         />
 
         <main className="mx-auto max-w-5xl space-y-4 px-2 py-4 sm:px-3">
-          {categoriaSeleccionada ? (
+          {categoriaSinDatosSeleccionada ? (
+            <section
+              aria-live="polite"
+              className="rounded-lg border border-slate-700 bg-slate-900 px-5 py-8 text-center shadow-md"
+            >
+              <h2 className="text-base font-black text-white">
+                {categoriaSinDatosSeleccionada}
+              </h2>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
+                Todavía no hay datos disponibles para esta categoría.
+              </p>
+            </section>
+          ) : categoriaSeleccionada ? (
             categoriaSeleccionadaVencida ||
             categoriaSeleccionadaConDetalleTN ||
             categoriaSeleccionadaConTemporadasACTC ||
